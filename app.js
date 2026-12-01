@@ -904,18 +904,15 @@ function defaultData(){
       instructor:"Durgesh Kadam",
       designation:"Craft Instructor (DTP Trade)",
       authority:"Directorate of Vocational Education and Training (DVET), Maharashtra",
-      instructorPin:"1234",
-      principalPin:"5678",
+      instructorPin:null,
+      principalPin:null,
       attendanceThreshold:75,
       scheduleStartDate:null,
       scheduleMode:"real",
       hoursPerWorkingDay:7,
       theoryDaysPerTopic:1
     },
-    users:[
-      {id:"admin-principal", username:"principal", name:"Principal", role:"principal", pin:"5678", active:true},
-      {id:"inst-durgesh", username:"durgesh", name:"Durgesh Kadam", role:"instructor", pin:"1234", active:true}
-    ],
+    users:[],
     trainees:[],
     practicals: SEED_PRACTICALS.map(p=>({no:p[0],unit:p[1],title:p[2],status:"pending",doneDate:null,plannedDate:cal.pDates[p[0]]||null,
       sequence:p[0], hours: DEMO_HOURS[p[0]]||7,
@@ -949,7 +946,7 @@ let DATA = null;
 let SESSION = null;
 
 function loadData(){
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = window.__ITI_V15 ? null : localStorage.getItem(STORAGE_KEY);
   DATA = raw ? JSON.parse(raw) : defaultData();
   // migrate: ensure new top-level AND nested meta fields exist if an older backup loaded
   const d = defaultData();
@@ -961,12 +958,7 @@ function loadData(){
   }
   if(!Array.isArray(DATA.modules)) DATA.modules=[];
   DATA.modules.forEach((m,i)=>{ if(!m.id)m.id=uid(); if(!m.code)m.code=`M${String(i+1).padStart(2,"0")}`; if(!Array.isArray(m.topics))m.topics=[]; });
-  if(!Array.isArray(DATA.users) || !DATA.users.length){
-    DATA.users=[
-      {id:"admin-principal", username:"principal", name:"Principal", role:"principal", pin:DATA.meta.principalPin||"5678", active:true},
-      {id:"inst-durgesh", username:"durgesh", name:DATA.meta.instructor||"Durgesh Kadam", role:"instructor", pin:DATA.meta.instructorPin||"1234", active:true}
-    ];
-  }
+  if(!Array.isArray(DATA.users))DATA.users=[];
   DATA.users.forEach(u=>{ if(!u.id)u.id=uid(); if(u.active===undefined)u.active=true; });
   // V14 safe migration: preserve a pre-upgrade snapshot before changing schema.
   const oldSchema=Number(DATA.meta.schemaVersion||1);
@@ -1011,7 +1003,7 @@ function loadData(){
 }
 function saveData(){
   if(DATA && DATA.meta){ DATA.meta.schemaVersion=14; DATA.meta.appVersion="V14"; }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+  if(!window.__ITI_V15) localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
   if(window.CloudCenter) window.CloudCenter.scheduleSync();
 }
 
@@ -1085,32 +1077,38 @@ const Users = {
 /* ===================== PRINT-READY RECORD FORMATS ===================== */
 const RecordFormats = {
   profile() {
-    const p = (typeof Inspection !== "undefined" && Inspection.load) ? Inspection.load() : {};
+    // V15 records use workspace metadata, never a different account's legacy
+    // browser-wide inspection profile or the bundled DTPO sample identity.
+    const p = !(typeof window!=="undefined" && window.__ITI_V15) && (typeof Inspection !== "undefined" && Inspection.load) ? Inspection.load() : {};
     const m = DATA.meta || {};
+    const v=typeof window!=="undefined"&&window.__ITI_V15?window.V15Sync:null,identity=v?.instituteIdentity;
+    const institute=typeof m.institute==='string'?m.institute.trim():'';
+    const rootInstitute=identity&&identity.uid===v.fb?.user?.uid&&identity.instituteId===v.INSTITUTE_ID&&identity.projectId===v.fb?.app?.options?.projectId?identity.name:'';
     return {
-      name: p.name || m.instructor || "Durgesh Dnyandev Kadam",
-      designation: p.designation || "Craft Instructor, DTP Trade",
-      trade: m.trade || "Desktop Publishing Operator (DTPO)",
-      batch: m.batch || "1st Year DTPO",
-      session: m.session || "2026-27",
-      institute: m.institute || "Bharat Ratna Dr. Babasaheb Ambedkar Government ITI, Mumbai-01"
+      name: m.instructor || p.name || (typeof SESSION!=="undefined" && SESSION?.role==='instructor' ? SESSION.name : '') || "Instructor not configured",
+      designation: m.designation || p.designation || "Craft Instructor",
+      trade: m.trade || "Trade not configured",
+      batch: m.batch || "Batch not configured",
+      session: m.session || "Session not configured",
+      institute: institute || rootInstitute || p.institute || "Institute not configured"
     };
   },
   esc(v) {
     return String(v ?? "").replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
   },
-  record(type, no) {
+  record(type, no, planOverride) {
     const isDemo = type==="demo" || type==="practical";
     const list = isDemo ? (DATA.practicals||[]) : (DATA.theory||[]);
-    const item = list.find(x=>Number(x.no)===Number(no)) || list[0] || {};
-    const n = Number(no || item.no || 1);
+    const item = list.find(x=>x.no===no) || list.find(x=>String(x.no)===String(no)) || {};
+    const n = item.no??no??1, officialNumber=Number(n);
     // Bundled 58/119 records are DTPO references only. Never reuse them for another trade.
     const isDtpTrade=/desktop publishing|dtpo|\bdtp\b/i.test(String(DATA.meta?.trade||""));
-    const official = !isDtpTrade ? null : (isDemo
+    const official = !isDtpTrade||!Number.isSafeInteger(officialNumber)||officialNumber<1||String(officialNumber)!==String(n) ? null : (isDemo
       ? ((typeof OFFICIAL_DEMO_RECORDS!=="undefined" && OFFICIAL_DEMO_RECORDS[n]) || null)
       : ((typeof OFFICIAL_LESSON_RECORDS!=="undefined" && OFFICIAL_LESSON_RECORDS[n]) || null));
     const p=this.profile();
-    const custom=item.plan || {};
+    // Unsaved AI previews use the same document without changing the stored plan.
+    const custom=planOverride ?? item.plan ?? {};
     const d = official ? JSON.parse(JSON.stringify(official)) : {
       no:n, topic:item.title||"", unit:item.unit||item.module||"", time:isDemo?`${item.hours||7} Hours (Practical Period)`:`${item.hours||1} Hours (Theory Period)`,
       proposed:item.plannedDate||"", conducted:item.doneDate||"", objectives:[], questions:[], steps:[], next:""
@@ -1120,26 +1118,11 @@ const RecordFormats = {
     d.unit=d.unit || item.unit || item.module || "";
     d.proposed=d.proposed || item.plannedDate || "";
     d.conducted=item.doneDate || d.conducted || "";
-    if(isDemo){
-      if(custom.objective?.length) d.objectives=custom.objective;
-      if(custom.tools?.length) d.tools=custom.tools;
-      if(custom.questions?.length) d.questions=custom.questions;
-      if(custom.nextDemo) d.next=custom.nextDemo;
-      if(custom.steps?.length) d.steps=custom.steps;
-      d.tools=d.tools||[]; if(item.hours)d.time=`${item.hours} Hours (Practical Period)`;
-    }else{
-      if(custom.objective?.length) d.objectives=custom.objective;
-      if(custom.materials?.length) d.materials=custom.materials;
-      if(custom.review) d.review=custom.review;
-      if(custom.motivation) d.motivation=custom.motivation;
-      if(custom.questions?.length) d.questions=custom.questions;
-      if(custom.summary) d.summary=custom.summary;
-      if(custom.assignment) d.assignment=custom.assignment;
-      if(custom.nextLesson) d.next=custom.nextLesson;
-      if(custom.steps?.length) d.steps=custom.steps;
-      d.materials=d.materials||[]; if(item.hours)d.time=`${item.hours} Hours (Theory Period)`;
-    }
-    d.objectives=d.objectives||[]; d.questions=d.questions||[]; d.steps=d.steps||[];
+    const mappings=isDemo?{objective:'objectives',tools:'tools',questions:'questions',nextDemo:'next',steps:'steps'}:{objective:'objectives',materials:'materials',review:'review',motivation:'motivation',questions:'questions',summary:'summary',assignment:'assignment',nextLesson:'next',steps:'steps'};
+    for(const [key,target] of Object.entries(mappings))if(Object.prototype.hasOwnProperty.call(custom,key))d[target]=custom[key];
+    if(item.hours)d.time=`${item.hours} Hours (${isDemo?'Practical':'Theory'} Period)`;
+    for(const key of ['objectives','tools','materials','questions'])d[key]=Array.isArray(d[key])?d[key]:typeof d[key]==='string'&&d[key]?[d[key]]:[];
+    d.steps=Array.isArray(d.steps)?d.steps.filter(r=>r&&typeof r==='object').map(r=>Array.isArray(r)?r:[r.procedure??r.topic??r['0']??'',r.keyPoint??r.information??r.informationPoint??r['1']??'',r.spotHint??r['2']??'']):[];
     d.instructor=p.name; d.designation=p.designation; d.trade=p.trade; d.batch=p.batch; d.session=p.session; d.institute=p.institute;
     return d;
   },
@@ -1169,8 +1152,8 @@ const RecordFormats = {
   textSection(title, value){
     return `<div class="doc-section"><h4>${title}</h4><p>${this.esc(value||"—")}</p></div>`;
   },
-  renderDemo(no) {
-    const d=this.record("demo",no);
+  renderDemo(no, planOverride) {
+    const d=this.record("demo",no,planOverride);
     const rows=d.steps.map(r=>`<tr><td>${this.esc(r[0])}</td><td>${this.esc(r[1])}</td><td>${this.esc(r[2])}</td></tr>`).join("") || `<tr><td colspan="3">No procedure rows are stored for this demonstration.</td></tr>`;
     return `<article class="print-doc">${this.head("DEMONSTRATION PLAN",d)}${this.metaRows("demo",d)}
       ${this.bullets("PURPOSE / OBJECTIVE:",d.objectives)}
@@ -1180,8 +1163,8 @@ const RecordFormats = {
       ${this.textSection("NEXT DEMONSTRATION:",d.next)}
       ${this.signatures()}</article>`;
   },
-  renderLesson(no) {
-    const d=this.record("lesson",no);
+  renderLesson(no, planOverride) {
+    const d=this.record("lesson",no,planOverride);
     const rows=d.steps.map(r=>`<tr><td>${this.esc(r[0])}</td><td>${this.esc(r[1])}</td><td>${this.esc(r[2])}</td></tr>`).join("") || `<tr><td colspan="3">No teaching-step rows are stored for this lesson.</td></tr>`;
     return `<article class="print-doc">${this.head("LESSON PLAN",d)}${this.metaRows("lesson",d)}
       ${this.bullets("PURPOSE / OBJECTIVE:",d.objectives)}
@@ -1192,18 +1175,18 @@ const RecordFormats = {
       ${this.textSection("SUMMARY:",d.summary)}${this.textSection("ASSIGNMENT:",d.assignment)}${this.textSection("NEXT LESSON:",d.next)}
       ${this.signatures()}</article>`;
   },
-  render(type,no){ return (type==="demo"||type==="practical") ? this.renderDemo(no) : this.renderLesson(no); },
+  render(type,no,planOverride){const practical=type==="demo"||type==="practical",item=(practical?DATA.practicals:DATA.theory).find(x=>String(x.no)===String(no));const warning=item?.planReviewRequired&&!planOverride?'<p class="callout">Instructor review required: syllabus hours changed after this plan was saved. Review its duration and teaching activities before use.</p>':'';return warning+(practical?this.renderDemo(no,planOverride):this.renderLesson(no,planOverride)); },
   signatures() {
     return `<div class="doc-signatures"><div>INSTRUCTOR<br><span>(Signature & Date)</span></div><div>GROUP INSTRUCTOR<br><span>(Signature & Date)</span></div><div>VICE-PRINCIPAL / PRINCIPAL<br><span>(Signature & Date)</span></div></div>
       <div class="doc-footer-credit">Universal ITI Instructor Automation • Designed & Developed by Durgesh Kadam</div>`;
   },
-  firstNo(type){ const list=(type==="demo"?DATA.practicals:DATA.theory)||[]; return list[0]?.no || 1; },
+  firstNo(type){ const list=(type==="demo"?DATA.practicals:DATA.theory)||[]; return list[0]?.no ?? 1; },
   preview(type,no) {
-    const n=no||this.firstNo(type);
-    PlanViewer.open(type==="demo"?"practical":"theory",Number(n));
+    const n=no??this.firstNo(type);
+    PlanViewer.open(type==="demo"?"practical":"theory",n);
   },
   print(type,no) {
-    const n=no||this.firstNo(type);
+    const n=no??this.firstNo(type);
     const body=this.render(type,n);
     const w=window.open("","_blank");
     if(!w){alert("Please allow pop-ups for printing. The full plan can still be viewed inside the app.");return;}
@@ -1417,7 +1400,7 @@ const Inspection = {
 const App = {
   init(){
     loadData();
-    const rawSession = localStorage.getItem(SESSION_KEY);
+    const rawSession = window.__ITI_V15 ? null : localStorage.getItem(SESSION_KEY);
     document.getElementById("loginRole").addEventListener("change", e=>{
       const isStudent = e.target.value === "student";
       document.getElementById("staffNameField").style.display = isStudent? "none":"block";
@@ -1435,29 +1418,8 @@ const App = {
     }
   },
   login(){
-    const role = document.getElementById("loginRole").value;
-    if(role==="instructor" || role==="principal"){
-      const username = document.getElementById("loginName").value.trim().toLowerCase();
-      const pin = document.getElementById("loginPin").value.trim();
-      const users = Array.isArray(DATA.users) ? DATA.users : [];
-      const user = users.find(u=>u.username.toLowerCase()===username && u.role===role && u.active!==false);
-      // V12 security fix: a matched staff account must also match its own PIN.
-      const legacyUserOk = role==="instructor" ? ["durgesh","instructor"].includes(username) : ["principal","admin"].includes(username);
-      const legacyMatch = !user && legacyUserOk && (role==="instructor" ? pin===DATA.meta.instructorPin : pin===DATA.meta.principalPin);
-      if((user && pin!==String(user.pin??"")) || (!user && !legacyMatch)){ alert("Invalid User ID or PIN."); return; }
-      const name = user ? user.name : (role==="principal"?"Principal":"Instructor");
-      SESSION = {role, name, userId:user?.id||("legacy-"+role), username:user?.username||username};
-    } else {
-      const roll = document.getElementById("loginRoll").value.trim();
-      const pin = document.getElementById("loginStudentPin").value.trim();
-      if(!roll){ alert("Enter your Roll No."); return; }
-      const t = DATA.trainees.find(x=>x.roll===roll);
-      if(!t){ alert("Roll No. not found. Ask your instructor to add you in Trainee Master first."); return; }
-      if(pin !== t.pin){ alert("Incorrect PIN. Ask your instructor if you don't know your PIN."); return; }
-      SESSION = {role:"student", name:t.name, traineeId:t.id, roll:t.roll};
-    }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(SESSION));
-    App.enter();
+    alert('Local PIN login has been retired. Open the secure V15 Google login.');
+    location.replace(new URL('final/',location.href));
   },
   logout(){
     localStorage.removeItem(SESSION_KEY);
@@ -1469,11 +1431,10 @@ const App = {
     document.getElementById("loginScreen").style.display="none";
     document.getElementById("appShell").style.display="block";
     document.getElementById("whoName").textContent = `${SESSION.name} (${SESSION.role})`;
-    document.getElementById("brandSub").textContent = DATA.meta.institute;
     const hourNow = new Date().getHours();
     const greetWord = hourNow<12?"Good morning":hourNow<17?"Good afternoon":"Good evening";
     document.getElementById("heroGreeting").textContent = `${greetWord}, ${SESSION.name.split(" ")[0]}`;
-    document.getElementById("heroSub").textContent = `${DATA.meta.trade} — ${DATA.meta.batch} · ${DATA.meta.institute} · ${SESSION.name}`;
+    Dashboard.renderIdentity();
 
     const role = SESSION.role;
     const isInstructor = role==="instructor";
@@ -1874,72 +1835,3114 @@ const PLAN_FIELDS = {
   theory: [["objective","Purpose / Objective",true],["materials","Materials, Equipment & Training Aids",true],["review","Review",false],["motivation","Motivation",false],["questions","Questions",true],["summary","Summary",false],["assignment","Assignment",false],["nextLesson","Next Lesson",false]]
 };
 
-const PlanViewer = {
-  current:{type:null, no:null},
-  open(type, no){
-    this.current={type,no:Number(no)};
-    const list=type==="practical" ? DATA.practicals : DATA.theory;
-    const item=list.find(x=>Number(x.no)===Number(no));
-    if(!item) return;
-    const isStudent=SESSION.role==="student";
-    document.getElementById("planModalTitle").textContent = isStudent ? `${type==="practical"?"Practical":"Theory"} ${no}: ${item.title}` : `${type==="practical"?"Demonstration":"Lesson"} Plan No. ${no}`;
+// Original concise instructor-reviewable revision summaries based on the supplied NIMI DTPO Trade Practical (Revised 2022). No book images or full exercise reproductions.
+const DTPO_NIMI_SHORT_NOTES_2022 = Object.freeze({
+  "1": {
+    "exercise": "1.1.01",
+    "pages": "1–3",
+    "text": "Identify input/output devices and internal parts by their function. Locate the CPU, motherboard, RAM, storage, SMPS and cooling parts. Under instructor supervision, assemble the desktop and check that the connections are correct before powering on."
+  },
+  "2": {
+    "exercise": "1.1.02A/B",
+    "pages": "4–8",
+    "text": "Check Windows compatibility, licence, storage, UEFI and TPM requirements. Practise the Installation Assistant or bootable installation media with a backup first. Explore Windows sign-in, File Explorer, utilities and pinning apps to Start."
+  },
+  "3": {
+    "exercise": "1.1.03A/B",
+    "pages": "9–13",
+    "text": "Open a USB drive through This PC, scan it and transfer selected files. Eject it safely. Add a printer or scanner in Windows Settings, check drivers and connections, clear stuck print jobs and save a scanned document."
+  },
+  "4": {
+    "exercise": "1.1.04",
+    "pages": "14–19",
+    "text": "Find files using Search or File Explorer and organise folders with Quick Access. Practise creating ZIP archives and extracting them. Sign in to OneDrive, sync files and choose appropriate sharing permissions."
+  },
+  "5": {
+    "exercise": "1.1.05",
+    "pages": "20–22",
+    "text": "Use Personalization to change the background, desktop icons and lock screen. Explore display scaling and notification settings. Practise adding a user account and managing sign-in options on a supervised training computer."
+  },
+  "6": {
+    "exercise": "1.2.06",
+    "pages": "23–24",
+    "text": "Open Notepad and type the assigned plain text. Use Word Wrap, Find, Replace, Go To and Undo; adjust font and page setup. Save the text with the required filename in the assigned folder."
+  },
+  "7": {
+    "exercise": "1.2.07",
+    "pages": "25–26",
+    "text": "Create a WordPad document, format the heading and paragraphs using font, alignment, indentation and line spacing. Insert a picture, practise the View and Page Setup options, then save the formatted document."
+  },
+  "8": {
+    "exercise": "1.2.08",
+    "pages": "27–28",
+    "text": "Open Paint and create a blank canvas. Use ellipse shapes, fill colours and text to design a simple logo. Draw a scenery using the available tools and save the image."
+  },
+  "9": {
+    "exercise": "1.3.09",
+    "pages": "29–32",
+    "text": "Practise touch typing with the home-row keys ASDF and JKL;. Use the opposite hand for Shift and return fingers to their home positions. Complete a timed typing test and show the speed and accuracy result to the instructor."
+  },
+  "10": {
+    "exercise": "1.3.10",
+    "pages": "33–36",
+    "text": "Open Word and create a blank document. Explore the Ribbon and use Home for formatting and Insert for pictures, shapes, tables or charts. Practise hiding and restoring the Ribbon, then save the document."
+  },
+  "11": {
+    "exercise": "1.3.11",
+    "pages": "37–38",
+    "text": "Create a Word document with assigned text and suitable images. Format the content, save the file in the designated folder and rename it as instructed. Reopen it to verify that the saved content is intact."
+  },
+  "12": {
+    "exercise": "1.3.12",
+    "pages": "39",
+    "text": "Use File > New and choose a suitable Word template. Replace the placeholder content with your own information while retaining the template layout. Save the customised document under a new name."
+  },
+  "13": {
+    "exercise": "1.3.13",
+    "pages": "40–42",
+    "text": "Select text to apply font, size, emphasis and colour. Use paragraph alignment, indentation and spacing to organise the document. Practise clearing formatting and restoring consistent text presentation."
+  },
+  "14": {
+    "exercise": "1.3.14",
+    "pages": "43–48",
+    "text": "Insert a Word table and set its rows and columns. Practise selecting, editing, merging and splitting cells, and use table design options. Convert suitable text into a table and convert a table back into text."
+  },
+  "15": {
+    "exercise": "1.3.15",
+    "pages": "49–53",
+    "text": "Use the Layout tab to set margins, orientation, paper size and other page settings. Arrange text into newsletter-style columns. Review the document layout and column spacing before saving."
+  },
+  "16": {
+    "exercise": "1.3.16",
+    "pages": "54–55",
+    "text": "Open Word Options and locate Proofing > AutoCorrect Options. Add or modify a replacement entry and test it by typing the abbreviation or misspelling. Review whether automatic corrections are appropriate for the document."
+  },
+  "17": {
+    "exercise": "1.3.17",
+    "pages": "56–68",
+    "text": "Insert headers, footers, page numbers, symbols and equations. Add footnotes, endnotes and citations using References. Insert pictures or clip art and verify that all elements appear correctly. The exercise procedure, rather than its repeated table title, is used here."
+  },
+  "18": {
+    "exercise": "1.3.18",
+    "pages": "69–72",
+    "text": "Edit the header and footer using their contextual formatting options. Select a picture and practise changing its appearance, size and position using Picture Format. Check the relationship between the image and surrounding text."
+  },
+  "19": {
+    "exercise": "1.3.19",
+    "pages": "73–77",
+    "text": "Apply page borders, paragraph borders and shading to selected content. Change or remove the document background colour when required. Compare the results and use consistent formatting."
+  },
+  "20": {
+    "exercise": "1.3.20",
+    "pages": "78–81",
+    "text": "Insert a hyperlink to a file, webpage or document location. Create a bookmark for a selected location and insert a cross-reference to an appropriate item. Test the links after saving."
+  },
+  "21": {
+    "exercise": "1.3.21",
+    "pages": "82–85",
+    "text": "Use Word's spelling and grammar review tools to examine errors. Practise translation, synonyms and the thesaurus. Read each suggested change in context rather than accepting it automatically."
+  },
+  "22": {
+    "exercise": "1.3.22",
+    "pages": "86–88",
+    "text": "Prepare a main letter and recipient data source. Use Mailings to select recipients and insert merge fields, preview the personalised letters and finish the merge. Verify recipient details before printing or sending."
+  },
+  "23": {
+    "exercise": "1.3.23",
+    "pages": "89–90",
+    "text": "Record a short sequence of repeated Word commands as a macro. Stop recording and run the macro on a training document to check that it repeats the intended work. Only use trusted macros."
+  },
+  "24": {
+    "exercise": "1.3.24",
+    "pages": "91–93",
+    "text": "Practise keyboard shortcuts for editing, selection, navigation and common file operations. Use the mouse shortcuts demonstrated in the book. Repeat the same task with shortcuts to improve efficiency."
+  },
+  "25": {
+    "exercise": "1.3.25",
+    "pages": "94–95",
+    "text": "Add the required language and keyboard in Windows and switch input languages while typing in Word. Practise entering bilingual text and using Word dictation where available. Verify the characters and spelling."
+  },
+  "26": {
+    "exercise": "1.3.26",
+    "pages": "96–103",
+    "text": "Enter a sample dataset in Excel and sort it by the required column. Format cells, rows and columns, including number and alignment settings. Apply fill patterns and check that associated row data stays together."
+  },
+  "27": {
+    "exercise": "1.3.27",
+    "pages": "104–110",
+    "text": "Customise the Quick Access Toolbar by adding and removing frequently used commands. Include a command not currently on the Ribbon. Practise using the translation option and review the translated text."
+  },
+  "28": {
+    "exercise": "1.3.28",
+    "pages": "111–113",
+    "text": "Use Excel's data-import tools and Power Query to connect to a data source. Preview the fields, load the required data into a workbook and inspect the imported rows and columns for errors."
+  },
+  "29": {
+    "exercise": "1.3.29",
+    "pages": "114–118",
+    "text": "Set the appropriate locked and unlocked cells, then protect the worksheet. Create a drop-down list with Data Validation. Test that permitted cells and list values can be entered while protected cells are restricted."
+  },
+  "30": {
+    "exercise": "1.3.30",
+    "pages": "119–128",
+    "text": "Use Conditional Formatting to highlight values and Freeze Panes to keep headings visible. Filter the data and practise AND, IF and nested IF formulas. Check the formula result against sample inputs."
+  },
+  "31": {
+    "exercise": "1.3.31",
+    "pages": "129–132",
+    "text": "Create a PowerPoint presentation and explore Ribbon tabs and slide layouts. Add slides, arrange their order and use the basic presentation tools. Save the file and inspect it in Slide Show view."
+  },
+  "32": {
+    "exercise": "1.3.32",
+    "pages": "133",
+    "text": "Insert text into slide placeholders or text boxes. Change font, size, colour, emphasis, alignment and bullet formatting. Keep the text readable and consistent across slides."
+  },
+  "33": {
+    "exercise": "1.3.33",
+    "pages": "134–135",
+    "text": "Insert pictures, shapes and other available objects into a slide. Resize, move and format each object as required. Arrange the objects to create a clear slide composition."
+  },
+  "34": {
+    "exercise": "1.3.34",
+    "pages": "136–137",
+    "text": "Insert a PowerPoint table with the required rows and columns. Enter data, adjust cell sizes and use the table design and layout controls. Check that the table is legible during the slide show."
+  },
+  "35": {
+    "exercise": "1.3.35",
+    "pages": "138–141",
+    "text": "Select text, pictures or shapes and apply animation effects. Use the Animation Pane and effect settings to review the sequence and timing. Apply slide transitions separately, then preview the entire slide show."
+  },
+  "36": {
+    "exercise": "1.3.36",
+    "pages": "142–143",
+    "text": "Insert an action button and assign its destination or action. Run the slide show to test navigation. Use Rehearse Timings to practise the presentation and review the recorded slide timings."
+  },
+  "37": {
+    "exercise": "1.4.37",
+    "pages": "144–145",
+    "text": "Connect a network, wireless or Bluetooth printer to the approved network. Open Windows Printers & scanners, locate the device and add it. Use the correct driver and test printing."
+  },
+  "38": {
+    "exercise": "1.4.38",
+    "pages": "146–148",
+    "text": "Configure printer sharing on the host computer and connect another PC to the shared printer. Practise file and folder sharing over the network. Use appropriate access permissions and verify the connection."
+  },
+  "39": {
+    "exercise": "1.4.39",
+    "pages": "149–150",
+    "text": "Use a web browser to search for assigned information, open results and navigate using tabs. Practise the Edge procedure from the book and repeat with other browsers as the exercise title requests."
+  },
+  "40": {
+    "exercise": "1.4.40",
+    "pages": "151–153",
+    "text": "Create or sign in to a training email account. Compose a message, attach a document, manage contacts and organise priority messages. Check the recipient, subject and attachment before sending."
+  },
+  "41": {
+    "exercise": "1.4.41",
+    "pages": "154",
+    "text": "Practise WhatsApp text messaging, voice and video calls with authorised contacts. Explore linking the approved account to a desktop and disconnect it after the exercise on a shared computer."
+  },
+  "42": {
+    "exercise": "1.4.42",
+    "pages": "155–156",
+    "text": "Use an online dictionary and translation tool to look up assigned text. Create a document in online storage and practise sharing it through an email link. Choose the appropriate view or edit permission."
+  },
+  "43": {
+    "exercise": "1.4.43",
+    "pages": "157–159",
+    "text": "Explore a download manager, authorised video upload/download options and Google Maps or Earth. Practise finding places and navigating the map. Use only content and downloads permitted by the instructor and provider."
+  },
+  "44": {
+    "exercise": "1.4.44",
+    "pages": "160–161",
+    "text": "Use Windows Update to check the computer for updates. Explore Microsoft Office's update option and review the update status. Save work and follow instructor instructions before restarting shared computers."
+  },
+  "45": {
+    "exercise": "1.4.45",
+    "pages": "162–165",
+    "text": "Practise configuring an email account in Outlook and a supported mobile email app. Explore the communication tools illustrated in the manual, including Skype and Google services. Menu options may differ in current versions."
+  },
+  "46": {
+    "exercise": "1.4.46",
+    "pages": "166–167",
+    "text": "Locate a suitable publishing file from an approved source. Download it to the assigned local folder, identify its format and open it using suitable software. Keep a copy of the original file."
+  },
+  "47": {
+    "exercise": "1.4.47",
+    "pages": "168–169",
+    "text": "Choose an image appropriate for the publication and download it from an approved source. Insert or place the image in the document and adjust its position and size. Verify the image quality and permission to use it."
+  },
+  "48": {
+    "exercise": "1.4.48",
+    "pages": "170–172",
+    "text": "Review network connection and Wi-Fi security settings. Identify the network and its security protocol, and practise connecting to the authorised protected network. Keep passwords private and avoid changing shared network settings without approval."
+  },
+  "49": {
+    "exercise": "1.5.49",
+    "pages": "173–174",
+    "text": "Place the document or image in the scanner correctly. Choose the scan source, settings, file type and destination. Scan, inspect the saved file and confirm that the required content is readable."
+  },
+  "50": {
+    "exercise": "1.5.50",
+    "pages": "175",
+    "text": "Load compatible photo paper or cards into the printer's input tray with the correct print-side orientation. Adjust the paper guides to fit without bending the sheet. Select the corresponding media setting before printing."
+  },
+  "51": {
+    "exercise": "1.5.51",
+    "pages": "176",
+    "text": "Open a photo in the Windows photo-editing or viewing software and choose Print. Set the printer, paper size, orientation, quality and fit as required. Preview the photograph before printing."
+  },
+  "52": {
+    "exercise": "1.5.52",
+    "pages": "177–178",
+    "text": "Open the print dialogue and explore the printer's preferences. Select the required media, paper size, quality and job options. Check the preview and confirm the settings match the assigned printing job."
+  },
+  "53": {
+    "exercise": "1.5.53",
+    "pages": "179",
+    "text": "Locate paper-size and other special options in the printer's Features or Advanced tab. Choose settings supported by the selected printer and loaded paper. Inspect the print layout before proceeding."
+  },
+  "54": {
+    "exercise": "1.5.54",
+    "pages": "180–181",
+    "text": "Compare printer specifications and newer features when selecting a printer. Review printing speed, quality, connectivity and supported functions. Match the printer's capabilities to the intended printing work."
+  },
+  "55": {
+    "exercise": "1.6.55",
+    "pages": "182–183",
+    "text": "Open Adobe InDesign and identify the document window, toolbar and panels. Practise showing, hiding and arranging workspace panels. Select a suitable workspace for the assigned page-design task."
+  },
+  "56": {
+    "exercise": "1.6.56",
+    "pages": "184–186",
+    "text": "Create an InDesign document with the required page dimensions and layout settings. Use the Pages panel to manage pages and arrange content within the document. Check the page structure and layout before saving."
+  },
+  "57": {
+    "exercise": "1.6.57",
+    "pages": "187–190",
+    "text": "Create and apply paragraph and character styles to text in InDesign. Modify a style to update consistent formatting, and use Find/Change to locate or replace content. Inspect all affected text."
+  },
+  "58": {
+    "exercise": "1.6.58",
+    "pages": "191–193",
+    "text": "Create a table in an InDesign text frame. Practise selecting and editing cells, inserting or deleting rows and columns, and navigating the table. Format the table to suit the publication."
+  },
+  "59": {
+    "exercise": "1.6.59",
+    "pages": "194–200",
+    "text": "Practise InDesign drawing and formatting tools, including the Pencil tool, corner options and gradient controls. Apply suitable font styles and colours to the design. Review the appearance of objects and text."
+  },
+  "60": {
+    "exercise": "1.6.60",
+    "pages": "201–204",
+    "text": "Place graphics and use the Eyedropper and Swatches panel to apply colours. Compare blend colours and modes and distinguish spot from process colours. Choose colours suitable for the intended output."
+  },
+  "61": {
+    "exercise": "1.6.61",
+    "pages": "205–208",
+    "text": "Export an InDesign document as interactive PDF, print PDF and JPEG using the relevant export options. Select the correct page range and output settings. Open each exported file to verify it."
+  },
+  "62": {
+    "exercise": "1.6.62",
+    "pages": "209–210",
+    "text": "Open the InDesign print dialogue and select the printer and page range. Review paper and output settings in the print preview. Confirm that the publication fits the intended paper before printing."
+  },
+  "63": {
+    "exercise": "1.7.63",
+    "pages": "211–214",
+    "text": "Open Illustrator and set up a new design. Create a logo with vector shapes, paths, colour and text where required. Refine its arrangement and save the editable vector artwork."
+  },
+  "64": {
+    "exercise": "1.7.64",
+    "pages": "215–220",
+    "text": "Build a vector illustration from paths and shapes using Illustrator tools. Adjust anchor points, fill and stroke, and combine the artwork elements. Check that the illustration remains clean when scaled."
+  },
+  "65": {
+    "exercise": "1.7.65",
+    "pages": "221–223",
+    "text": "Place a photograph in Illustrator and practise converting it into vector artwork using the tracing workflow. Refine the traced result and inspect the shapes and colours. Save the vector version separately."
+  },
+  "66": {
+    "exercise": "1.7.66",
+    "pages": "224–226",
+    "text": "Develop an iconic logo using a clear visual symbol. Construct and refine the vector shapes, arrangement and colours. Check that the symbol remains recognisable at different sizes."
+  },
+  "67": {
+    "exercise": "1.7.67",
+    "pages": "227–231",
+    "text": "Develop a typographic logo by choosing and arranging letterforms. Refine spacing, size and alignment to make the name visually coherent. Review legibility and save the editable design."
+  },
+  "68": {
+    "exercise": "1.7.68",
+    "pages": "232–234",
+    "text": "Create a vintage-style logo using the exercise's design approach. Combine suitable shapes, decorative elements and typography, then refine colour and composition. Check the finished design at different sizes."
+  },
+  "69": {
+    "exercise": "1.7.69",
+    "pages": "235–244",
+    "text": "Practise vector graphics and typeface design in Illustrator. Arrange graphics and text in a layout such as the trifold brochure exercise. Check panel order, alignment and readability before saving."
+  },
+  "70": {
+    "exercise": "1.8.70",
+    "pages": "245–247",
+    "text": "Open an image in Photoshop and practise editing and inserting additional content. Use the appropriate image and layer controls to arrange the result. Save the edited image separately from the original."
+  },
+  "71": {
+    "exercise": "1.8.71",
+    "pages": "248–271",
+    "text": "Explore the Photoshop Tools panel: selection, crop, slice, measurement, retouching, painting, drawing, type and navigation. Practise each tool group on a sample image and compare its effect."
+  },
+  "72": {
+    "exercise": "1.8.72",
+    "pages": "272–274",
+    "text": "Use the Layers panel to create, duplicate and delete layers. Practise masks and understand how layer order affects the visible composition. Save the layered file so individual elements remain editable."
+  },
+  "73": {
+    "exercise": "1.8.73",
+    "pages": "275–279",
+    "text": "Create layer comps and apply layer styles using the Layers panel. Practise the Patch tool and Place command while modifying the background or a layer. Compare the different saved appearances."
+  },
+  "74": {
+    "exercise": "1.8.74",
+    "pages": "280–281",
+    "text": "Practise creating transparent areas and changing transparency in Photoshop. Explore the appearance of partially transparent layers and relevant preferences. Inspect the result against the transparency display."
+  },
+  "75": {
+    "exercise": "1.8.75",
+    "pages": "282–288",
+    "text": "Explore Photoshop menu commands for arranging layers, laying out content and applying effects. Practise the bitmap-related operations described in the exercise. Review how each operation changes the image."
+  },
+  "76": {
+    "exercise": "1.8.76",
+    "pages": "289–292",
+    "text": "Explore interface preferences such as colour theme, automatic panel display, tooltips, text drop shadows and transformation values. Adjust the options and compare the workspace appearance."
+  },
+  "77": {
+    "exercise": "1.8.77",
+    "pages": "293–295",
+    "text": "Practise inserting frames and using interactive zoom. Apply a layer mask to control which parts of a layer are visible. Switch between Lasso tools to refine a selection."
+  },
+  "78": {
+    "exercise": "1.8.78",
+    "pages": "296–298",
+    "text": "Create or open a Photoshop image, zoom in and out, pan and adjust the view. Display rulers, guides and grids to position elements accurately. Check alignment while composing the image."
+  },
+  "79": {
+    "exercise": "1.8.79",
+    "pages": "299–300",
+    "text": "Explore the available colour-adjustment palettes and compare their effects on a sample photograph. Modify the colour settings gradually and inspect the before-and-after appearance."
+  },
+  "80": {
+    "exercise": "1.8.80",
+    "pages": "301–302",
+    "text": "Draw and manipulate different shapes in Photoshop. Change their size, position and appearance using the shape and transformation controls. Compare the results and save the composition."
+  },
+  "81": {
+    "exercise": "1.8.81",
+    "pages": "303–306",
+    "text": "Practise Magic Wand and Lasso selections, Warp, brush options, Dodge, Burn, Sponge and Clone Stamp. Apply each operation to an appropriate sample area and inspect the resulting image."
+  },
+  "82": {
+    "exercise": "1.8.82",
+    "pages": "307–308",
+    "text": "Practise creating, adding to and subtracting from selections. Invert or deselect the selection when required. Check the selected area before editing so other parts of the image remain unaffected."
+  },
+  "83": {
+    "exercise": "1.8.83",
+    "pages": "309–312",
+    "text": "Apply preset and customised layer styles to Photoshop layers. Modify their settings and practise creating a composition using layer masking. Review the style and mask effects before saving."
+  },
+  "84": {
+    "exercise": "1.9.84",
+    "pages": "313–316",
+    "text": "Open CorelDRAW and explore the workspace, toolbox and toolbars. Arrange the available panels and create or customise a toolbar as required. Save a workspace suitable for the exercise."
+  },
+  "85": {
+    "exercise": "1.9.85",
+    "pages": "317–323",
+    "text": "Use CorelDRAW line and shape tools to draw objects and curves. Change outlines and refine the appearance of the paths. Practise creating different shapes using the demonstrated controls."
+  },
+  "86": {
+    "exercise": "1.9.86",
+    "pages": "324–326",
+    "text": "Select, arrange and edit objects in CorelDRAW. Use nodes to modify a curve or shape and compare the different object-editing operations. Inspect the resulting outline."
+  },
+  "87": {
+    "exercise": "1.9.87",
+    "pages": "327–331",
+    "text": "Apply colour fills to objects and practise transparency. Explore colour management and the special effects demonstrated in CorelDRAW. Compare different fill and effect settings before choosing the final result."
+  },
+  "88": {
+    "exercise": "1.9.88",
+    "pages": "332–343",
+    "text": "Practise the CorelDRAW toolbox and colour panel: selection, shaping, zoom, curve, rectangle, ellipse, text, interactive, eyedropper and fill tools. Combine the tools in a small graphic design and review the colour scheme."
+  },
+  "89": {
+    "exercise": "1.9.89",
+    "pages": "344–348",
+    "text": "Add and format text in CorelDRAW. Practise changing fonts and editing text in more than one language. Check the characters, line breaks and text arrangement."
+  },
+  "90": {
+    "exercise": "1.9.90",
+    "pages": "349–351",
+    "text": "Set page size and orientation in CorelDRAW. Identify the property bar, standard toolbar, status bar and other screen components. Review the page settings and workspace before starting a design."
+  },
+  "91": {
+    "exercise": "1.9.91",
+    "pages": "352–353",
+    "text": "Create or use a CorelDRAW template to establish reusable design settings. Practise applying and modifying styles to maintain consistent object or text formatting. Save the template for later work."
+  },
+  "92": {
+    "exercise": "1.9.92",
+    "pages": "354–355",
+    "text": "Import files in supported formats and export the finished artwork in the required format. Practise optimising an image for a website. Compare file size and visual quality and retain the editable original."
+  },
+  "93": {
+    "exercise": "1.9.93",
+    "pages": "356–357",
+    "text": "Use CorelDRAW's Print command and preview the layout and page settings. Explore preparation of a file for a commercial print provider. Check the output format and required print specifications."
+  },
+  "94": {
+    "exercise": "1.10.94",
+    "pages": "358–365",
+    "text": "Explore cloud instance creation on Amazon, Google and Azure as shown in the manual. Identify the selected service, region and configuration and inspect the instance status. Use only an instructor-authorised training account; do not create chargeable resources without approval."
+  },
+  "95": {
+    "exercise": "1.10.95",
+    "pages": "366–373",
+    "text": "Practise creating a cloud bucket or storage account using the Amazon, Azure and Google workflows. Upload an assigned sample and inspect its storage location and access settings. Use authorised training resources only and keep private files protected."
+  },
+  "96": {
+    "exercise": "1.10.96",
+    "pages": "374–379",
+    "text": "Practise installing and configuring Apache and enabling IIS on a supervised training computer. Open the web server's local test page and verify the service. Follow the instructor's instructions for disabling or stopping the server when finished."
+  },
+  "97": {
+    "exercise": "1.10.97–98",
+    "pages": "380–384",
+    "text": "Explore the domain-registration workflow and the cPanel account-creation and login process. Practise locating the account-management functions in an approved demonstration environment. Do not purchase a domain without permission."
+  },
+  "98": {
+    "exercise": "1.10.97–98",
+    "pages": "380–384",
+    "text": "Review the domain name, registration details and hosting account used in the combined exercise. Practise managing the authorised cPanel account and verify the domain information. The book treats Practical 97 and 98 together."
+  },
+  "99": {
+    "exercise": "1.10.99",
+    "pages": "385–386",
+    "text": "Use the domain and hosting configuration workflow illustrated in the book. Check the domain and the intended hosting account, apply the authorised configuration and verify the connection. Use a training domain, not an unrelated live service."
+  },
+  "100": {
+    "exercise": "1.10.100",
+    "pages": "387–390",
+    "text": "Explore setting up a Windows hosting account, uploading assigned files through FTP/FileZilla, installing an available application such as WordPress and creating a website backup. Verify the uploaded site in the approved training environment."
+  },
+  "101": {
+    "exercise": "1.11.101",
+    "pages": "391–393",
+    "text": "Prepare an electronic manuscript and organise its chapters and supporting illustrations. Coordinate unclear requirements with publishing, preproduction and production personnel. Check the prepared files before handing them to the next stage."
+  },
+  "102": {
+    "exercise": "1.11.102",
+    "pages": "394",
+    "text": "Explain the possible consequences of publishing an incorrect version, including inaccurate statements and legal or reputational problems. Discuss examples with the instructor and identify why content should be checked before release."
+  },
+  "103": {
+    "exercise": "1.11.103",
+    "pages": "395–396",
+    "text": "Review the supplied publication content for version correctness and publishing-related legal concerns. Identify copyright and permissions issues, and verify that the intended material has been selected before publication."
+  },
+  "104": {
+    "exercise": "1.11.104",
+    "pages": "397",
+    "text": "Review the publication's submission requirements, authorship and manuscript details. Identify the content and specifications that must be agreed with the requester. Check that the submission meets the established requirements."
+  },
+  "105": {
+    "exercise": "1.11.105",
+    "pages": "398–399",
+    "text": "Use a standard manuscript template and consistent formatting. Review font choice, margins, spacing and other book-formatting conventions in the exercise. Apply the agreed format to the assigned manuscript."
+  },
+  "106": {
+    "exercise": "1.11.106",
+    "pages": "400–404",
+    "text": "Use a proofreading checklist to identify spelling, grammar, punctuation and layout issues. Distinguish editorial problems from design issues. Report each issue to the appropriate person with its priority and location."
+  },
+  "107": {
+    "exercise": "1.11.107",
+    "pages": "405",
+    "text": "Refer back to Exercises 102 and 103. Compare correct and incorrect publication versions, identify differences and explain their possible consequences to the instructor."
+  },
+  "108": {
+    "exercise": "1.11.108",
+    "pages": "406",
+    "text": "Identify risks arising from incomplete or incorrect publishing requirements, particularly copyright and other legal concerns. Explain why requirements, permissions and content checks should be established before publication."
+  },
+  "109": {
+    "exercise": "1.11.109",
+    "pages": "407–408",
+    "text": "Study examples of errors in a published paper and the appropriate correction process. Distinguish unintended errors from other publication problems. Discuss how a publisher should address inaccuracies after release."
+  },
+  "110": {
+    "exercise": "1.12.110",
+    "pages": "409–410",
+    "text": "Use the specified title-page template and convert the supplied content into a draft publication. Retain the required structure and apply the appropriate formatting tools. Review the draft against the template."
+  },
+  "111": {
+    "exercise": "1.12.111",
+    "pages": "411",
+    "text": "Identify a design-related issue in the supplied material. Explain the issue clearly and escalate it to the supervisor rather than making an unapproved change to the requirements. Record the guidance received."
+  },
+  "112": {
+    "exercise": "1.12.112",
+    "pages": "412–413",
+    "text": "Analyse the requester or user's design feedback. Identify the required changes, revise the draft and check that the new design addresses the feedback without introducing unrelated changes."
+  },
+  "113": {
+    "exercise": "1.12.113",
+    "pages": "414–415",
+    "text": "Design and format the assigned content according to established requirements. Arrange text and graphics, apply the required layout and review the resulting publication against the supplied specification."
+  },
+  "114": {
+    "exercise": "1.12.114",
+    "pages": "416–417",
+    "text": "Read the client's review comments and identify the necessary revisions. Modify the formatted content accordingly and compare the revised design with the original. Check that all agreed corrections are addressed."
+  },
+  "115": {
+    "exercise": "1.12.115",
+    "pages": "418",
+    "text": "Review quality-assurance or pre-press feedback on a draft publication. Apply the required corrections to the design and formatted content, validate it again and prepare the corrected draft."
+  },
+  "116": {
+    "exercise": "1.12.116",
+    "pages": "419",
+    "text": "Observe or discuss the publication and printing methods demonstrated during instructor-arranged training or an industrial visit. Identify the main production stages and report the methods observed to the instructor."
+  },
+  "117": {
+    "exercise": "1.12.117",
+    "pages": "419–420",
+    "text": "Convert the assigned A4 design into A5 and A3 versions using the given specifications. Adjust layout and elements to suit the new page sizes. Verify dimensions and required production output."
+  },
+  "118": {
+    "exercise": "1.12.118",
+    "pages": "421",
+    "text": "Store the final publication in the organisation's database or approved storage location. Identify the correct latest version and organise it for reliable retrieval and long-term storage. Keep the earlier version as required by the workflow."
+  },
+  "119": {
+    "exercise": "1.12.119",
+    "pages": "422",
+    "text": "Identify industrial standards relevant to publishing as described in the exercise. Compare the finished output with the applicable specifications and explain any non-compliance before release."
+  }
+});
+// Original supplementary practice guides and revision questions, mapped to NIMI exercises.
+const DTPO_NIMI_EXPANDED_GUIDES_2022 = Object.freeze({
+  "1": {
+    "steps": [
+      "Make two identification charts: external devices and internal components, with their functions",
+      "Locate processor socket, memory slots, storage connectors, power supply and cooling fans",
+      "With power disconnected and instructor guidance, fit compatible CPU, cooler, RAM and drives, then connect power/data cables",
+      "Inspect connections and demonstrate startup."
+    ],
+    "output": "Completed component/function charts and supervised assembly.",
+    "viva": "What is the function of RAM? It temporarily holds data and instructions in active use."
+  },
+  "2": {
+    "steps": [
+      "Check hardware compatibility and Windows licence",
+      "back up files and obtain authorised installation media",
+      "Practise upgrade or clean installation on a designated training PC, following the setup screens",
+      "After installation, check updates and drivers, then explore sign-in, Start, search and File Explorer."
+    ],
+    "output": "A functioning Windows installation or supervised installation demonstration.",
+    "viva": "Why back up before clean installation? The selected drive may be erased."
+  },
+  "3": {
+    "steps": [
+      "Open This PC and identify the removable drive",
+      "scan it using the approved security software",
+      "Copy sample files to the designated folder, verify them and eject the drive",
+      "Add a USB/network printer and scanner through Settings",
+      "Check printer connection, driver, queue and test page",
+      "scan and save a sample document."
+    ],
+    "output": "Transferred files, printer test and readable scan.",
+    "viva": "What does the print spooler do? It manages queued printing jobs."
+  },
+  "4": {
+    "steps": [
+      "Search for a known file from the taskbar and then in File Explorer",
+      "Pin and unpin a folder in Quick Access, change the view and locate Recycle Bin",
+      "Create a compressed folder and extract its contents to a new location",
+      "Sign in to an approved OneDrive account, sync a sample file and test view/edit permissions."
+    ],
+    "output": "An extracted folder and correctly permissioned sample cloud file.",
+    "viva": "What is the purpose of ZIP? To package files and often reduce storage size."
+  },
+  "5": {
+    "steps": [
+      "Open Settings > Personalization and change background, themes and lock screen",
+      "Use desktop icon settings and View to change visible icons and their size",
+      "Explore display scaling and notifications",
+      "Under Accounts, inspect user and sign-in settings, practising changes only on an authorised test account."
+    ],
+    "output": "Customised desktop and demonstrated account settings.",
+    "viva": "What distinguishes a standard user from an administrator? Administrative rights permit system-wide changes."
+  },
+  "6": {
+    "steps": [
+      "Start Notepad and type the instructor's sample",
+      "Enable Word Wrap and adjust the font display",
+      "Use Find, Replace, Go To and Undo to edit the text",
+      "Set paper size, margins and orientation in Page Setup where available",
+      "Save as a TXT file and reopen it."
+    ],
+    "output": "Correctly named plain-text file with the requested edits.",
+    "viva": "Does a TXT file retain rich character formatting? No."
+  },
+  "7": {
+    "steps": [
+      "Open WordPad on a system where available and enter the assigned text",
+      "Format the heading bold, underlined and centred",
+      "Apply the specified first-line indent, 1.15 spacing and justified paragraph alignment",
+      "Insert a picture and explore zoom, ruler and page setup",
+      "Save the formatted document in a supported format."
+    ],
+    "output": "A formatted document with text and an image.",
+    "viva": "How does WordPad differ from Notepad? It supports rich text formatting and images."
+  },
+  "8": {
+    "steps": [
+      "Create a new Paint canvas and adjust its size if required",
+      "Draw an ellipse, apply a fill colour and add an inner ellipse",
+      "Use the Text tool to add the logo name",
+      "Draw a second composition such as scenery using lines, shapes and brush tools",
+      "Save and inspect the image."
+    ],
+    "output": "A simple logo and scenery drawing.",
+    "viva": "Which tool fills an enclosed region? The fill or paint bucket tool."
+  },
+  "9": {
+    "steps": [
+      "Open the instructor-approved typing tutor and choose the beginner lesson",
+      "Place fingers on ASDF and JKL",
+      "with index fingers on F and J",
+      "Practise lower and uppercase letters using the appropriate Shift key",
+      "Progress to numbers and punctuation",
+      "Select a timed test and record the speed and accuracy."
+    ],
+    "output": "Typing test result showing words per minute and accuracy.",
+    "viva": "Why are F and J marked? They help locate the home row by touch."
+  },
+  "10": {
+    "steps": [
+      "Choose File > New > Blank document",
+      "Identify the title bar, Ribbon tabs, document area and quick-access commands",
+      "Type sample text and apply basic emphasis, bullets or numbering",
+      "Insert a picture, shape or other assigned object",
+      "Use Ctrl+F1 to toggle the Ribbon and save using File > Save As."
+    ],
+    "output": "A saved Word document with text and an inserted object.",
+    "viva": "What is the Ribbon? A collection of tabs and command groups."
+  },
+  "11": {
+    "steps": [
+      "Create a blank document and enter the assigned passage",
+      "Format headings and body text, insert a suitable picture or shape",
+      "Save in the specified folder using a descriptive DOCX filename",
+      "Rename through File Explorer or the available Word file controls after saving",
+      "Reopen and verify the renamed document."
+    ],
+    "output": "A correctly named editable Word file.",
+    "viva": "What is the difference between Save and Save As? Save updates the current file; Save As can create another file or format."
+  },
+  "12": {
+    "steps": [
+      "Open Word's New screen and select a template suited to the assigned task",
+      "Identify the template's placeholder text and layout",
+      "Replace the sample information with the supplied content",
+      "Keep the heading and paragraph styles consistent",
+      "Save as a new document without modifying the original template."
+    ],
+    "output": "A completed document based on a template.",
+    "viva": "Why use a template? It provides a reusable document structure and formatting."
+  },
+  "13": {
+    "steps": [
+      "Type a heading and sample paragraphs",
+      "Select characters and change font, size, colour, bold, italic or underline",
+      "Use the paragraph controls for alignment, indent and spacing",
+      "Compare different formatting styles",
+      "Use Clear All Formatting on selected text and apply the required style again."
+    ],
+    "output": "A consistently formatted sample document.",
+    "viva": "How does character formatting differ from paragraph formatting? One applies to text characters, the other to paragraph layout."
+  },
+  "14": {
+    "steps": [
+      "Open Insert > Table and create the required grid",
+      "Enter headings and sample records",
+      "Select rows, columns or cells to change their dimensions or insert/delete them",
+      "Use Table Design for borders, shading and styles",
+      "Convert suitable delimited text into a table and convert a copy back to text."
+    ],
+    "output": "A formatted table and successful conversion example.",
+    "viva": "What is a merged cell? A single cell formed by joining adjacent cells."
+  },
+  "15": {
+    "steps": [
+      "Set the required paper size, orientation and margins from Layout",
+      "Enter or select the article text",
+      "Use Columns to create the required newsletter layout and adjust column spacing",
+      "Inspect the page breaks and print preview",
+      "Save the final document."
+    ],
+    "output": "A newsletter-style page with correct margins and columns.",
+    "viva": "What does landscape orientation mean? The page is wider than it is tall."
+  },
+  "16": {
+    "steps": [
+      "Open File > Options > Proofing > AutoCorrect Options",
+      "Enter a sample abbreviation in Replace and its intended expansion in With",
+      "Add the entry and test it by typing followed by a space",
+      "Edit or remove the custom entry as needed",
+      "Confirm that other text remains correct."
+    ],
+    "output": "A tested AutoCorrect entry and sample result.",
+    "viva": "What is AutoCorrect used for? Automatically replacing specified typed sequences or common errors."
+  },
+  "17": {
+    "steps": [
+      "Use Insert to add a header, footer and page number",
+      "Insert symbols and equations using their dedicated commands",
+      "Add a footnote/endnote through References and practise citations as specified in the syllabus",
+      "Insert a picture or clip art, then examine the document in print view."
+    ],
+    "output": "A document demonstrating all assigned inserted elements.",
+    "viva": "How does a footnote differ from an endnote? A footnote appears on its page; an endnote appears at the end of a section or document."
+  },
+  "18": {
+    "steps": [
+      "Open the header/footer area and adjust its text, alignment and position",
+      "Insert or select a picture and explore its contextual Picture Format tab",
+      "Resize and position it without distortion",
+      "Practise text wrapping such as square or tight where appropriate",
+      "Inspect the surrounding text and page layout."
+    ],
+    "output": "A document with a formatted header/footer and neatly wrapped picture.",
+    "viva": "What does text wrapping control? How text flows around an object."
+  },
+  "19": {
+    "steps": [
+      "Open Design > Page Borders and select a border style, colour and width",
+      "Apply a border to the required page or section",
+      "Select words or a paragraph and apply shading",
+      "Change the page background colour and then practise removing it",
+      "Review the appearance in Print Preview."
+    ],
+    "output": "A document showing page borders, paragraph shading and background changes.",
+    "viva": "How is shading different from a border? Shading fills an area; a border outlines it."
+  },
+  "20": {
+    "steps": [
+      "Select meaningful text and insert a hyperlink to the assigned target",
+      "Select a document location and create a named bookmark",
+      "Insert a cross-reference to a heading, bookmark or other eligible item",
+      "Test both internal and external links and update references if needed."
+    ],
+    "output": "Working hyperlinks, bookmark and cross-reference.",
+    "viva": "What is a bookmark? A named location or selection within a document."
+  },
+  "21": {
+    "steps": [
+      "Enter a passage with intentional spelling and grammar errors",
+      "Use Review tools to inspect suggestions and choose appropriate corrections",
+      "Select a word and explore synonyms or Thesaurus",
+      "Translate selected text using the translation tool where available",
+      "Proofread the revised paragraph."
+    ],
+    "output": "A corrected passage with a checked translation.",
+    "viva": "Why should suggestions not be accepted blindly? Software may misunderstand the intended context."
+  },
+  "22": {
+    "steps": [
+      "Prepare a main letter with consistent layout and a recipient list with labelled fields",
+      "Open Mailings > Start Mail Merge and select Letters",
+      "Choose the data source, insert merge fields and preview each personalised result",
+      "Finish the merge to a new document, print or other approved output."
+    ],
+    "output": "Personalised letters matching the correct recipient records.",
+    "viva": "What is a merge field? A placeholder populated with information from the data source."
+  },
+  "23": {
+    "steps": [
+      "Choose a simple repetitive formatting task",
+      "Start Record Macro from the available Word macro controls and give it a suitable name",
+      "Perform the commands in sequence and stop recording",
+      "Run the macro on another sample and compare results",
+      "Save the macro-enabled file only if required."
+    ],
+    "output": "A recorded macro that reproduces its intended task.",
+    "viva": "Why should unknown macros be avoided? They can execute untrusted code."
+  },
+  "24": {
+    "steps": [
+      "Practise opening, saving and editing a document with keyboard commands",
+      "Use Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+A on sample text",
+      "Practise navigation and text selection with the keyboard",
+      "Compare the mouse shortcuts illustrated in the book",
+      "Complete the same task with reduced mouse use."
+    ],
+    "output": "Demonstration of common editing and navigation shortcuts.",
+    "viva": "What does Ctrl+Z do? It undoes the previous supported action."
+  },
+  "25": {
+    "steps": [
+      "Use Windows language settings to add the required language and keyboard on a training PC",
+      "Switch the input language and type the supplied text in both languages",
+      "Choose suitable fonts and check the script displays correctly",
+      "Practise Word dictation where available with instructor-approved sample text",
+      "Proofread and save."
+    ],
+    "output": "An editable bilingual document with verified characters.",
+    "viva": "Why is language input important? It determines the keyboard mapping and script entered."
+  },
+  "26": {
+    "steps": [
+      "Enter the assigned records with column headings",
+      "Select the complete table and sort by the required field",
+      "Format dates, numbers, alignment and font",
+      "Adjust row height and column width",
+      "Apply cell patterns/fills and verify that sorting kept each record intact."
+    ],
+    "output": "A sorted and formatted spreadsheet.",
+    "viva": "Why select the full dataset before sorting? Related values must remain together in each row."
+  },
+  "27": {
+    "steps": [
+      "Open Quick Access Toolbar customisation",
+      "Add common commands and remove unused ones",
+      "Choose More Commands to add a command that is not on the Ribbon",
+      "Test the shortcut controls",
+      "Use the translation option on a sample cell or text and check its meaning."
+    ],
+    "output": "A customised toolbar and checked translated sample.",
+    "viva": "What is the Quick Access Toolbar? A configurable set of frequently used commands."
+  },
+  "28": {
+    "steps": [
+      "Open the Data tab and choose a suitable Get Data/Power Query source",
+      "Locate the authorised sample data file or product dataset",
+      "Preview its fields and data types",
+      "Select or transform the required records and load them into a worksheet",
+      "Inspect the imported values and headers."
+    ],
+    "output": "An imported Excel table with accurate records.",
+    "viva": "What is Power Query used for? Connecting to, transforming and loading data."
+  },
+  "29": {
+    "steps": [
+      "Select cells intended for data entry and unlock them in Format Cells > Protection",
+      "Protect the sheet using Review",
+      "Select an input cell and create a Data Validation list from permitted values",
+      "Test an allowed entry and an invalid entry",
+      "Check that locked cells cannot be edited."
+    ],
+    "output": "A protected worksheet with a working dropdown.",
+    "viva": "Does the Locked property work without sheet protection? No, worksheet protection must be enabled."
+  },
+  "30": {
+    "steps": [
+      "Select a data range and apply a Conditional Formatting rule",
+      "Freeze the header row or selected panes and test scrolling",
+      "Filter records using their column headings",
+      "Test AND with several logical conditions, then IF and nested IF on sample values",
+      "Verify both true and false cases."
+    ],
+    "output": "A workbook showing filters, formatting and correctly evaluated formulas.",
+    "viva": "What does AND return? TRUE only when all supplied conditions are true."
+  },
+  "31": {
+    "steps": [
+      "Open PowerPoint and create a blank presentation or choose the assigned theme",
+      "Identify Home, Insert, Design, Transitions, Animations and Slide Show tabs",
+      "Add slides with suitable layouts and reorder them",
+      "Use the basic Ribbon commands to enter content",
+      "Save as PPTX and preview the show."
+    ],
+    "output": "An editable presentation with correctly ordered slides.",
+    "viva": "What is a slide layout? A predefined arrangement of placeholders."
+  },
+  "32": {
+    "steps": [
+      "Insert text in a placeholder or text box",
+      "Select the heading and format its font, size, colour and emphasis",
+      "Adjust paragraph alignment and bullet indentation",
+      "Compare the text with other slides for consistency",
+      "Preview the slide at presentation size."
+    ],
+    "output": "A readable, consistently formatted slide.",
+    "viva": "What is the purpose of text hierarchy? To distinguish headings, subheadings and body content."
+  },
+  "33": {
+    "steps": [
+      "Open an assigned slide and insert a picture from a permitted file",
+      "Add a shape and another required object",
+      "Resize and move objects using the handles and format controls",
+      "Align and arrange overlapping objects in the intended order",
+      "Preview and save."
+    ],
+    "output": "A slide containing properly positioned objects.",
+    "viva": "How can an object be moved in front of another? Use the arrangement/order controls."
+  },
+  "34": {
+    "steps": [
+      "Choose Insert > Table and specify rows and columns",
+      "Type the assigned headings and values",
+      "Use Table Design to apply a suitable style, borders and fills",
+      "Use Layout to adjust row and column dimensions or add/remove cells",
+      "Inspect the slide show for legibility."
+    ],
+    "output": "A PowerPoint slide containing an appropriately sized table.",
+    "viva": "Why adjust table cell dimensions? To fit the data without clipping or crowding."
+  },
+  "35": {
+    "steps": [
+      "Insert the DGT logo and apply the Grow & Turn entrance effect as illustrated, with duration 5 seconds and delay 2 seconds",
+      "Add a text box with Zoom entrance (2.25 seconds) and use Add Animation for Zoom exit (2.50 seconds), using the specified delays",
+      "Duplicate the text box and practise emphasis and effect options",
+      "Apply Push to slides, then change the second slide to Split",
+      "Test the timing and remove an unwanted transition using None."
+    ],
+    "output": "A saved PPTX demonstrating multiple object animations and slide transitions in sequence.",
+    "viva": "Animation affects slide objects; transition controls the movement between slides. What key starts the show? F5."
+  },
+  "36": {
+    "steps": [
+      "Open the earlier presentation and choose the second slide",
+      "Insert > Shapes > Action Buttons and draw the required button",
+      "In Action Settings choose Mouse Click, Hyperlink to and the designated URL or slide",
+      "Test the action in Slide Show",
+      "Select Slide Show > Rehearse Timings, present each slide and review saved timings."
+    ],
+    "output": "A functioning action button and rehearsed presentation.",
+    "viva": "What does Rehearse Timings record? The time spent presenting each slide."
+  },
+  "37": {
+    "steps": [
+      "Connect the printer to the authorised network and confirm it is powered on",
+      "In Windows Settings open Printers & scanners and choose Add device",
+      "Select the correct printer or use the manual-add option",
+      "Install the approved driver if required",
+      "Print a test page."
+    ],
+    "output": "A correctly configured network printer and test output.",
+    "viva": "Why must the computer and wireless printer be on the appropriate network? To allow device discovery and communication."
+  },
+  "38": {
+    "steps": [
+      "On the host computer open printer properties and enable sharing as authorised",
+      "Connect the second PC to the shared printer using the approved network path",
+      "Share a sample folder with only required permissions",
+      "From the second computer open the shared folder and print a test file",
+      "Remove unnecessary access after practice."
+    ],
+    "output": "A successful peer-to-peer file and printer sharing test.",
+    "viva": "What is peer-to-peer networking? Computers share resources directly without requiring a dedicated central server."
+  },
+  "39": {
+    "steps": [
+      "Open Microsoft Edge and enter the assigned search query",
+      "Identify the address bar, search result links, tabs, Back and Refresh controls",
+      "Open relevant results and compare their information",
+      "Repeat the exercise in two other available browsers as required by the syllabus",
+      "Record the useful source links."
+    ],
+    "output": "A short record of relevant web sources and browser observations.",
+    "viva": "How is a browser different from a search engine? The browser opens webpages; the search engine helps locate them."
+  },
+  "40": {
+    "steps": [
+      "Sign in to the approved training mail account or create one with permission",
+      "Compose a message with a clear subject and attach the sample file",
+      "Check addresses and send to an authorised recipient",
+      "Practise adding contacts and reviewing the address book",
+      "Explore inbox priority controls."
+    ],
+    "output": "A test email with the correct attachment and organised contact.",
+    "viva": "What is the purpose of an address book? To store and retrieve contact details."
+  },
+  "41": {
+    "steps": [
+      "Install or open the approved communication application",
+      "Add an authorised training contact and send a text message",
+      "Practise voice and video calls with consent",
+      "Follow the desktop-linking procedure where supported",
+      "Disconnect the session on the shared PC after use."
+    ],
+    "output": "Demonstrated text, voice/video and desktop connection.",
+    "viva": "Why should linked sessions be removed from shared PCs? To prevent unauthorised access to messages."
+  },
+  "42": {
+    "steps": [
+      "Look up the meaning of assigned words using an online dictionary",
+      "Translate a short passage and compare it with the original",
+      "Create a sample Google document in online storage",
+      "Share it using an email link with the correct permission",
+      "Ask the authorised recipient to verify access."
+    ],
+    "output": "A shared sample document and checked translation.",
+    "viva": "What is the difference between viewer and editor access? Viewers can read; editors can modify content."
+  },
+  "43": {
+    "steps": [
+      "Explore the approved download manager and its queue or progress controls",
+      "Practise downloading and uploading only authorised video content using permitted provider features",
+      "Search for an assigned location in Maps",
+      "Explore map views and the corresponding Earth view",
+      "Record the location or exercise result."
+    ],
+    "output": "A demonstration of permitted transfer and map navigation.",
+    "viva": "What is a download manager used for? Managing and tracking file downloads."
+  },
+  "44": {
+    "steps": [
+      "Save and close active work",
+      "Open Windows Update and check for available updates",
+      "Review the status and follow the instructor's update procedure",
+      "Open the Office account/update settings and check available updates",
+      "Verify the installed version or update status after any approved restart."
+    ],
+    "output": "An update status report for Windows and Office.",
+    "viva": "Why install approved security updates? To address known vulnerabilities and reliability issues."
+  },
+  "45": {
+    "steps": [
+      "Open Outlook and use Add Account with authorised training credentials",
+      "Confirm incoming/outgoing mail through a sample message",
+      "Configure a supported mobile email app",
+      "Review the book's communication-tool examples and use supported equivalents if needed",
+      "Sign out of shared equipment."
+    ],
+    "output": "Verified email account setup and test communication.",
+    "viva": "What is the purpose of an email client? To access, organise and send messages."
+  },
+  "46": {
+    "steps": [
+      "Identify the type of publishing file needed for the exercise",
+      "Locate an approved source and download the file to the designated folder",
+      "Inspect its extension and open it using the appropriate DTP application",
+      "Save a working copy separately",
+      "Verify the content and format before editing."
+    ],
+    "output": "A downloaded, usable publishing file and working copy.",
+    "viva": "Why keep the original downloaded file unchanged? It provides a recovery and comparison copy."
+  },
+  "47": {
+    "steps": [
+      "Determine the image subject and required publication size",
+      "Obtain a suitable image from an authorised source",
+      "Insert or place it in the document",
+      "Resize proportionally and position it without obscuring text",
+      "Check the source permission and output quality."
+    ],
+    "output": "A publication with a suitable, correctly positioned image.",
+    "viva": "Why avoid enlarging a low-resolution image excessively? It may appear blurred or pixelated."
+  },
+  "48": {
+    "steps": [
+      "Identify the network connection and examine its properties on an approved PC",
+      "Connect to the designated Wi-Fi network using the authorised security settings",
+      "Review the security protocol and access controls illustrated in the manual",
+      "Verify connection without exposing passwords",
+      "Report suspicious or unrecognised network connections."
+    ],
+    "output": "A supervised connection with documented security settings.",
+    "viva": "Why use protected Wi-Fi? Encryption and authentication reduce unauthorised access."
+  },
+  "49": {
+    "steps": [
+      "Connect and switch on the scanner",
+      "Place the original correctly on the glass or feeder",
+      "Choose the scanner application, file type and scan settings",
+      "Preview, scan and save to the instructor's folder",
+      "Reopen the file and check orientation, completeness and readability."
+    ],
+    "output": "A correctly named scanned document or image.",
+    "viva": "What does scan resolution affect? The amount of detail captured and the resulting file size."
+  },
+  "50": {
+    "steps": [
+      "Check the printer supports the required photo paper or card size",
+      "Prepare the input tray and load paper with the printable side in the correct direction for that printer",
+      "Adjust guides without squeezing the stack",
+      "Select the matching paper type in print preferences",
+      "Inspect the feed before printing."
+    ],
+    "output": "Correctly loaded media and matching printer setting.",
+    "viva": "Why choose the correct media type? The printer uses it to select suitable printing behaviour."
+  },
+  "51": {
+    "steps": [
+      "Open the assigned image in the Windows photo application",
+      "Select the print command and the intended printer",
+      "Set paper size, orientation, quality and photo fit",
+      "Inspect the preview to avoid unintended cropping",
+      "Print the photo as authorised and examine the result."
+    ],
+    "output": "A photo printed with the intended layout.",
+    "viva": "What does print preview help detect? Incorrect scaling, orientation and cropping."
+  },
+  "52": {
+    "steps": [
+      "Open the application's Print window",
+      "Select the printer and open Properties/Preferences",
+      "Explore paper type, size, quality and other supported print-job settings",
+      "Change only the assigned options",
+      "Compare preview and printed result if a test print is authorised."
+    ],
+    "output": "A documented set of correct printer preferences.",
+    "viva": "What is the difference between paper size and media type? Size describes dimensions; media type describes the material."
+  },
+  "53": {
+    "steps": [
+      "Open the selected printer's advanced or features tab",
+      "Locate the paper-size list and inspect available preset options",
+      "Select the assigned size and supported special features",
+      "Match settings to the actual paper and printer",
+      "Verify preview before submitting the job."
+    ],
+    "output": "A correctly configured special-size print job.",
+    "viva": "Why do available print settings vary? They depend on the printer model and installed driver."
+  },
+  "54": {
+    "steps": [
+      "List the printer's main specifications such as speed, resolution, connectivity and media support",
+      "Compare its functions with the assigned use",
+      "Identify whether scanning, copying or other newer capabilities are included",
+      "Discuss the appropriate model/features for the intended work",
+      "Record the comparison."
+    ],
+    "output": "A comparison of printer features and intended applications.",
+    "viva": "What is DPI in printing? Dots per inch, a measure associated with print resolution."
+  },
+  "55": {
+    "steps": [
+      "Launch InDesign and open a sample document",
+      "Identify the Tools panel, document window and major panels",
+      "Open and close required panels from Window",
+      "Rearrange or dock panels and select a suitable workspace",
+      "Restore the workspace if required."
+    ],
+    "output": "A correctly arranged InDesign workspace.",
+    "viva": "What is a workspace? The arrangement of panels and interface controls."
+  },
+  "56": {
+    "steps": [
+      "Create a document using the specified page size, orientation and margins",
+      "Use the Pages panel to add, select or arrange pages",
+      "Position text and graphic frames inside the layout",
+      "Review page consistency and document structure",
+      "Save the INDD file."
+    ],
+    "output": "A multi-page InDesign document with the required layout.",
+    "viva": "What is a text frame? A container for text on an InDesign page."
+  },
+  "57": {
+    "steps": [
+      "Select a paragraph and create a paragraph style from its formatting",
+      "Create a character style for selected words or characters",
+      "Apply both styles to other text and modify them",
+      "Use Edit > Find/Change on a sample passage",
+      "Review the changed text and save."
+    ],
+    "output": "A document demonstrating reusable text styles and Find/Change.",
+    "viva": "What differs between paragraph and character styles? Paragraph styles control whole paragraphs; character styles target selected characters."
+  },
+  "58": {
+    "steps": [
+      "Place the cursor in a text frame and use Table > Insert Table",
+      "Enter the required data",
+      "Select cells, rows or columns and adjust dimensions",
+      "Practise insert/delete, navigation, copy and movement operations",
+      "Apply suitable cell formatting and save."
+    ],
+    "output": "An InDesign document with an edited, readable table.",
+    "viva": "Why use cell and table controls? To organise tabular data precisely."
+  },
+  "59": {
+    "steps": [
+      "Use the Pencil tool to create and modify paths",
+      "Explore corner options and live corners on suitable objects",
+      "Apply font formatting to assigned text",
+      "Use Gradient and the Gradient panel to set colour transitions",
+      "Compare the appearance and save the design."
+    ],
+    "output": "A page showing drawing, corner, text and gradient operations.",
+    "viva": "What is a gradient? A gradual transition between colours or tones."
+  },
+  "60": {
+    "steps": [
+      "Place a graphic and sample a colour using the Eyedropper",
+      "Create and apply reusable swatches",
+      "Compare spot and process colours using the swatch settings",
+      "Apply different blending modes to overlapping objects",
+      "Review colour appearance for the intended output."
+    ],
+    "output": "A design demonstrating sampled colours, swatches and blending.",
+    "viva": "How do spot colours differ from process colours? Spot colours use a specified ink; process colours are produced by combining process inks."
+  },
+  "61": {
+    "steps": [
+      "Open the finished INDD document and choose File > Export",
+      "Select Adobe PDF (Interactive) for the assigned interactive output",
+      "Export a separate Adobe PDF (Print) with suitable page and quality settings",
+      "Export selected pages as JPEG",
+      "Open each result and confirm the page range and appearance."
+    ],
+    "output": "Separate interactive PDF, print PDF and JPEG outputs.",
+    "viva": "Why choose different export formats? Each is intended for different output and distribution requirements."
+  },
+  "62": {
+    "steps": [
+      "Open File > Print and select the intended printer",
+      "Specify the assigned pages or page range",
+      "Review paper dimensions, orientation and other output controls",
+      "Inspect the print preview",
+      "Print a test if authorised and compare with the document."
+    ],
+    "output": "A correctly configured InDesign print job.",
+    "viva": "Why check the page range? To avoid missing pages or printing unnecessary ones."
+  },
+  "63": {
+    "steps": [
+      "Start Illustrator and create a new artboard",
+      "Sketch the logo concept using simple vector objects",
+      "Use shape/path tools and adjust fill and stroke",
+      "Add the required text and align the elements",
+      "Inspect the logo at multiple sizes and save the AI file."
+    ],
+    "output": "Editable vector logo.",
+    "viva": "Why use vectors for logos? They can be resized without pixel-based loss of edge detail."
+  },
+  "64": {
+    "steps": [
+      "Create a reference or sketch for the illustration",
+      "Draw the main forms with shape and path tools",
+      "Refine anchor points and curves",
+      "Arrange individual objects and apply suitable fills and strokes",
+      "Inspect the vector artwork at a larger zoom and save."
+    ],
+    "output": "A scalable vector illustration.",
+    "viva": "What is an anchor point? A point defining the shape or direction of a vector path."
+  },
+  "65": {
+    "steps": [
+      "Place the assigned photograph into Illustrator",
+      "Select it and explore Image Trace settings",
+      "Compare tracing modes and the resulting shapes",
+      "Expand the trace when editable paths are required",
+      "Refine unwanted details and save the vector version separately."
+    ],
+    "output": "A vectorised photograph with editable paths after expansion.",
+    "viva": "What does Image Trace do? Converts raster image content into vector shapes."
+  },
+  "66": {
+    "steps": [
+      "Choose a simple visual idea that represents the assigned identity",
+      "Construct the iconic symbol using vector shapes and paths",
+      "Combine and refine forms, alignment and colour",
+      "Remove details that make the symbol unclear",
+      "Test the icon at small and large sizes."
+    ],
+    "output": "A recognisable iconic vector logo.",
+    "viva": "Why test a logo at small sizes? Fine details may become difficult to recognise."
+  },
+  "67": {
+    "steps": [
+      "Choose the name and appropriate typeface",
+      "Create the wordmark and refine letter spacing and alignment",
+      "Explore the letterform styling illustrated in the exercise",
+      "Compare alternate layouts and colours",
+      "Save the editable typography design."
+    ],
+    "output": "A legible, balanced typographic logo.",
+    "viva": "What is a typographic logo? A logo whose identity is primarily expressed through lettering."
+  },
+  "68": {
+    "steps": [
+      "Review the vintage design style in the exercise",
+      "Create the main badge or emblem with vector shapes",
+      "Add suitable lettering and supporting decorative elements",
+      "Adjust spacing, colour and arrangement to achieve the intended appearance",
+      "Compare the design at different sizes."
+    ],
+    "output": "An editable vintage-style logo.",
+    "viva": "What gives a vintage logo its character? Period-inspired lettering, shapes and decorative treatment."
+  },
+  "69": {
+    "steps": [
+      "Create vector graphics for the assigned design",
+      "Practise typeface selection and arrangement",
+      "Set up the panels for the trifold brochure and place text and graphics in the correct order",
+      "Use guides/alignment to keep the layout consistent",
+      "Review panel sequence and readability."
+    ],
+    "output": "A vector artwork and organised brochure layout.",
+    "viva": "Why is panel order important in a trifold brochure? The panels must read correctly after folding."
+  },
+  "70": {
+    "steps": [
+      "Open a sample photograph and create a working copy",
+      "Use the assigned photo-editing controls to improve the image",
+      "Insert additional image or design elements into the composition",
+      "Adjust their placement and appearance",
+      "Save the edited file while keeping the source image intact."
+    ],
+    "output": "A saved Photoshop composition.",
+    "viva": "Why preserve the original photograph? To retain an unchanged reference and recovery copy."
+  },
+  "71": {
+    "steps": [
+      "Explore the selection, crop and slice tool groups",
+      "Practise measurement, retouching and painting tools on suitable image areas",
+      "Add drawing and type elements",
+      "Use zoom and navigation controls to inspect details",
+      "Compare results and record the function of each tool group."
+    ],
+    "output": "A sample image demonstrating the assigned Photoshop tools.",
+    "viva": "What is the difference between Crop and Zoom? Crop changes image boundaries; Zoom changes the view."
+  },
+  "72": {
+    "steps": [
+      "Open the Layers panel and identify the background and existing layers",
+      "Create a new layer and add sample content",
+      "Duplicate a layer and change its stacking order or visibility",
+      "Add a mask and practise hiding part of the layer",
+      "Delete only the assigned test layer and save as PSD."
+    ],
+    "output": "A layered editable Photoshop file.",
+    "viva": "What is a layer mask? A control that hides or reveals portions of a layer without directly deleting its pixels."
+  },
+  "73": {
+    "steps": [
+      "Open Layer Comps and record alternative layer arrangements",
+      "Apply a layer style and modify its settings",
+      "Inspect visibility and arrangement in the Layers panel",
+      "Use the Patch tool on a selected defect and place a new image or background",
+      "Compare the saved layer comps."
+    ],
+    "output": "A Photoshop document with alternate compositions and retouching.",
+    "viva": "What does a layer comp store? A saved configuration of selected layer appearance properties."
+  },
+  "74": {
+    "steps": [
+      "Open the image or layer used for the exercise",
+      "Explore the transparency grid and preferences",
+      "Adjust the layer's transparency or opacity",
+      "Compare the result with other visible layers and sample merged appearance as directed",
+      "Save an editable version preserving transparency where required."
+    ],
+    "output": "A composition showing transparent and partly transparent areas.",
+    "viva": "What happens when layer opacity is reduced? The layers beneath become more visible."
+  },
+  "75": {
+    "steps": [
+      "Inspect the Photoshop menu bar and locate relevant image/layer commands",
+      "Arrange the layers in the required order",
+      "Create the layout using the assigned elements",
+      "Apply appropriate effects and bitmap operations from the exercise",
+      "Compare the resulting image with the original."
+    ],
+    "output": "A composed image showing the assigned arrangement and effects.",
+    "viva": "Why is layer order important? Upper visible layers can cover lower ones."
+  },
+  "76": {
+    "steps": [
+      "Open Photoshop Preferences > Interface where available",
+      "Compare light and dark colour themes",
+      "Practise automatic display of hidden panels and tooltips",
+      "Review text shadow and transformation-value display settings",
+      "Restore the preferred workspace settings after practice."
+    ],
+    "output": "A demonstration of interface preferences.",
+    "viva": "Do interface themes change the actual image colours? No, they change the application's appearance."
+  },
+  "77": {
+    "steps": [
+      "Use the Frame tool or demonstrated frame workflow to place the assigned image",
+      "Explore interactive zoom to inspect the composition",
+      "Add a layer mask and adjust visible areas",
+      "Switch between the relevant Lasso tool variants and refine selections",
+      "Save the composition with its mask intact."
+    ],
+    "output": "An image placed in a frame with a refined mask.",
+    "viva": "What is the benefit of masking rather than erasing? Hidden content can be restored by editing the mask."
+  },
+  "78": {
+    "steps": [
+      "Create or open the assigned image",
+      "Zoom in, zoom out and pan using available navigation controls",
+      "Enable rulers and place guides",
+      "Show the grid and align objects or image elements",
+      "Review the complete composition after returning to a suitable zoom level."
+    ],
+    "output": "An accurately aligned Photoshop composition.",
+    "viva": "Do rulers and guides normally become part of the exported artwork? No."
+  },
+  "79": {
+    "steps": [
+      "Open the sample image and inspect its colour appearance",
+      "Explore the colour adjustment panels demonstrated in the manual",
+      "Make controlled changes and compare the image before and after each adjustment",
+      "Review shadows, midtones and highlights as appropriate",
+      "Save the selected result."
+    ],
+    "output": "A corrected image with a documented before/after comparison.",
+    "viva": "Why compare colour adjustments with the original? To judge improvement and avoid excessive correction."
+  },
+  "80": {
+    "steps": [
+      "Choose the assigned shape tools and draw several forms",
+      "Change fill, stroke, size and positioning as appropriate",
+      "Transform or combine the shapes to match the exercise",
+      "Compare the geometry and arrangement",
+      "Save the shape composition."
+    ],
+    "output": "An editable composition of varied shapes.",
+    "viva": "What is the advantage of shape layers? Their vector-based shapes can be edited separately."
+  },
+  "81": {
+    "steps": [
+      "Use Magic Wand and Lasso to select appropriate image areas",
+      "Practise Warp on a working copy",
+      "Explore the brush/sprayer operation in the exercise",
+      "Compare Dodge, Burn and Sponge effects on suitable areas",
+      "Use Clone Stamp with a sampled source to retouch a defect."
+    ],
+    "output": "An image demonstrating selection, warp and retouching tools.",
+    "viva": "What does Clone Stamp do? Copies sampled pixels from one area to another."
+  },
+  "82": {
+    "steps": [
+      "Create a selection using a suitable selection tool",
+      "Add another area and subtract an unwanted part",
+      "Practise Select > Inverse to target the remaining image",
+      "Apply a controlled edit and verify the affected region",
+      "Deselect when the task is complete."
+    ],
+    "output": "A demonstrated series of selection operations.",
+    "viva": "What does Inverse Selection do? Selects the previously unselected area instead."
+  },
+  "83": {
+    "steps": [
+      "Choose a layer and apply an available preset style",
+      "Open Layer Style and modify parameters to create a custom appearance",
+      "Apply a layer mask to the assigned image and refine it",
+      "Compare the effect with and without the style or mask",
+      "Save the PSD."
+    ],
+    "output": "A styled, masked image with editable layers.",
+    "viva": "What is a layer style? A configurable visual effect associated with a layer."
+  },
+  "84": {
+    "steps": [
+      "Open CorelDRAW and identify the toolbox, document tab, menu and drawing page",
+      "Compare the available workspaces",
+      "Open Tools > Customization and explore toolbar controls",
+      "Create or customise a toolbar with the assigned commands",
+      "Save or restore the workspace."
+    ],
+    "output": "A correctly customised CorelDRAW workspace.",
+    "viva": "What does the toolbox contain? Tools for creating, modifying and filling objects."
+  },
+  "85": {
+    "steps": [
+      "Create straight and curved lines using the appropriate drawing tools",
+      "Draw rectangle, ellipse and other assigned shapes",
+      "Use curve editing controls to refine outlines",
+      "Change outline width, style and colour",
+      "Compare the objects and save the drawing."
+    ],
+    "output": "A CorelDRAW file demonstrating lines, curves and outlines.",
+    "viva": "What distinguishes a curve from a straight line? A curve changes direction along its path."
+  },
+  "86": {
+    "steps": [
+      "Select and arrange multiple CorelDRAW objects",
+      "Practise moving, resizing and changing their order",
+      "Use the Shape tool to select and edit nodes on a suitable curve",
+      "Refine segments and compare object-level and node-level editing",
+      "Save the revised graphic."
+    ],
+    "output": "A modified vector drawing showing node editing.",
+    "viva": "What is node editing? Changing points or segments that define a vector shape."
+  },
+  "87": {
+    "steps": [
+      "Open the colour management controls appropriate to the assigned output",
+      "Apply uniform and other demonstrated fills",
+      "Use Transparency to reveal underlying elements",
+      "Practise suitable special effects on sample objects",
+      "Compare the appearances and select the intended combination."
+    ],
+    "output": "A design showing fill, transparency and effects.",
+    "viva": "What does transparency control? The degree to which underlying content remains visible."
+  },
+  "88": {
+    "steps": [
+      "Explore Pick, Shape, Zoom, curve and drawing tools",
+      "Create rectangles, ellipses and other assigned shapes",
+      "Add and format text, then practise interactive controls",
+      "Sample and apply colours using the colour tools and palette",
+      "Combine the elements into one organised graphic."
+    ],
+    "output": "A finished sample illustrating major toolbox functions.",
+    "viva": "What does the Pick tool do? Selects and transforms objects."
+  },
+  "89": {
+    "steps": [
+      "Add artistic or paragraph text as appropriate for the exercise",
+      "Set font, size and alignment",
+      "Change the input language and type the assigned multilingual text",
+      "Check character support and formatting in the selected fonts",
+      "Review the text layout and save."
+    ],
+    "output": "A CorelDRAW design containing legible multilingual text.",
+    "viva": "Why check font support when typing in another language? Missing glyphs may prevent correct display."
+  },
+  "90": {
+    "steps": [
+      "Open Layout > Page Setup or the version-equivalent command",
+      "Select a preset page size or enter custom width and height",
+      "Set Portrait or Landscape and compare printer page settings",
+      "Select different tools to observe changes in the Property Bar",
+      "Identify standard and status bars."
+    ],
+    "output": "A drawing with correct custom or preset page settings.",
+    "viva": "Why does the Property Bar change? Its controls depend on the selected tool or task."
+  },
+  "91": {
+    "steps": [
+      "Choose a suitable sample template and identify its reusable elements",
+      "Create a drawing from the template",
+      "Apply the assigned object or text styles",
+      "Modify a style and observe its effect",
+      "Save the reusable template and the separate working drawing."
+    ],
+    "output": "A reusable CorelDRAW template and styled sample.",
+    "viva": "What is a benefit of using styles? Consistent formatting across related elements."
+  },
+  "92": {
+    "steps": [
+      "Use File > Import to place supported graphics into a drawing",
+      "Choose the appropriate import settings and position the content",
+      "Export the design to the required file type",
+      "Use the demonstrated web image optimisation controls to compare file size and quality",
+      "Retain the CDR source file."
+    ],
+    "output": "Editable source plus exported image or publication file.",
+    "viva": "Why retain the CDR file? It preserves editable drawing elements."
+  },
+  "93": {
+    "steps": [
+      "Open File > Print and choose the required printer",
+      "Inspect the print preview, page range and layout",
+      "Review commercial print preparation settings or output requirements",
+      "Prepare the requested file for the service provider",
+      "Verify fonts, images and the final output before handoff."
+    ],
+    "output": "A print-ready CorelDRAW job or provider output.",
+    "viva": "Why review print preview before commercial production? To catch layout and output-setting problems early."
+  },
+  "94": {
+    "steps": [
+      "Review the Amazon and Google instance creation screens and the Azure container instance workflow",
+      "Identify region, machine/service configuration and intended use",
+      "With instructor approval, create or simulate the assigned training resource",
+      "Inspect its running status and access settings",
+      "Remove or stop authorised practice resources after completion."
+    ],
+    "output": "A supervised cloud instance demonstration or configuration record.",
+    "viva": "What is a cloud instance? A provisioned computing environment running on a cloud provider."
+  },
+  "95": {
+    "steps": [
+      "Inspect the storage creation workflow for Amazon, Azure and Google",
+      "Select a permitted training location and resource name",
+      "Configure the required access settings without public exposure of private files",
+      "Upload a sample file, list it and test authorised retrieval",
+      "Clean up approved practice resources."
+    ],
+    "output": "A demonstrated storage resource and sample file retrieval.",
+    "viva": "What is a cloud storage bucket? A container for storing objects such as files."
+  },
+  "96": {
+    "steps": [
+      "On an instructor-approved training computer follow the Apache installation and configuration exercise",
+      "Start the service and check its local test page",
+      "Enable the relevant IIS features in Windows and inspect the management interface",
+      "Test the local IIS page, using separate ports or stopping the other service if necessary",
+      "Record service status."
+    ],
+    "output": "A working local Apache and IIS demonstration.",
+    "viva": "What is the role of a web server? It serves web content in response to client requests."
+  },
+  "97": {
+    "steps": [
+      "Review the domain-registration workflow using the provider illustrated in the book",
+      "Choose an example domain name and inspect its availability and registration requirements",
+      "Review the cPanel account process in the authorised demonstration environment",
+      "Record the selected name and intended hosting configuration without making a purchase unless approved."
+    ],
+    "output": "A documented domain registration and control panel exercise.",
+    "viva": "What is a domain name? A human-readable name used to locate an internet resource."
+  },
+  "98": {
+    "steps": [
+      "Open the instructor-provided cPanel demonstration account",
+      "Review the login and account-management functions described in the combined Exercise 97–98",
+      "Locate domain, file and hosting management controls",
+      "Verify the intended domain is associated with the correct account",
+      "Sign out when finished."
+    ],
+    "output": "A demonstrated cPanel account-management workflow.",
+    "viva": "What is cPanel? A web-based interface for managing hosting services."
+  },
+  "99": {
+    "steps": [
+      "Review the GoDaddy hosting/domain configuration workflow illustrated in the manual",
+      "Identify the intended domain and hosting account",
+      "Use only the authorised training configuration",
+      "Review relevant connection settings and verify the domain points to the intended site",
+      "Record the verification."
+    ],
+    "output": "A verified training-domain configuration or documented demonstration.",
+    "viva": "Why must domain configuration point to the correct hosting account? Requests must reach the intended website."
+  },
+  "100": {
+    "steps": [
+      "Review the Windows hosting account setup process",
+      "Connect through the approved file-transfer procedure using FileZilla where required, preferring secure transfer supported by the host",
+      "Upload the assigned web files to the correct location",
+      "Inspect available application installation options and practise website backup",
+      "Open the training site to verify it."
+    ],
+    "output": "A hosted sample webpage and backup demonstration.",
+    "viva": "Why keep a website backup? To support recovery if files are lost or changed."
+  },
+  "101": {
+    "steps": [
+      "Collect the electronic manuscript and divide content into agreed sections",
+      "Identify missing material, illustrations or unclear instructions",
+      "Prepare graphics and manuscript files according to the required format",
+      "Coordinate unresolved questions with editorial, preproduction or production personnel",
+      "Check the handoff package."
+    ],
+    "output": "An organised manuscript and illustration package with issue notes.",
+    "viva": "Why confirm requirements before production? Unresolved issues can cause incorrect output and rework."
+  },
+  "102": {
+    "steps": [
+      "Review the case examples and publishing risks discussed in the book",
+      "Identify inaccurate content, wrong versions or potentially defamatory statements",
+      "Explain the possible effect on readers, the publisher and affected people",
+      "Suggest a version check and editorial review before release."
+    ],
+    "output": "A written analysis of consequences and preventive checks.",
+    "viva": "Why is an incorrect publication version risky? It may distribute inaccurate information and cause legal or reputational harm."
+  },
+  "103": {
+    "steps": [
+      "Compare the provided publication versions and identify the intended final file",
+      "Review copyright ownership, licences and permissions for text and images",
+      "Refer uncertain rights or content issues to the appropriate person",
+      "Record the version and permissions checks before release."
+    ],
+    "output": "A content-version and permissions review record.",
+    "viva": "Why confirm copyright permissions? Content may require authorisation before it can be reproduced."
+  },
+  "104": {
+    "steps": [
+      "Identify the requester, publication type and intended output",
+      "Review submission instructions, manuscript information and author details",
+      "Collect required content and formatting specifications",
+      "Clarify incomplete requirements and record the agreed instructions",
+      "Compare the submission against that record."
+    ],
+    "output": "A documented set of publication requirements.",
+    "viva": "What is a publication requirement? A specification that the content or final output must satisfy."
+  },
+  "105": {
+    "steps": [
+      "Choose the standard manuscript or book template",
+      "Apply the prescribed font, margins, spacing and heading treatment",
+      "Arrange paragraphs and page layout according to the template",
+      "Review consistency throughout the file",
+      "Save the formatted manuscript for review."
+    ],
+    "output": "A manuscript formatted with a consistent standard template.",
+    "viva": "Why use a standard format? It reduces inconsistencies and simplifies editing and production."
+  },
+  "106": {
+    "steps": [
+      "Read the manuscript using a proofreading checklist",
+      "Mark spelling, grammar, punctuation and mechanical errors",
+      "Review the editing and designer issues separately",
+      "Record the page/location, issue and priority",
+      "Forward the issues to the appropriate responsible person."
+    ],
+    "output": "A prioritised proofreading and design-issue report.",
+    "viva": "How does proofreading differ from design review? Proofreading checks textual accuracy; design review checks visual and layout issues."
+  },
+  "107": {
+    "steps": [
+      "Use the material and cases from Exercises 102 and 103",
+      "Identify the approved and incorrect versions",
+      "Compare text, graphics and relevant publication information",
+      "Record the differences and their impact",
+      "Explain which version should proceed and why."
+    ],
+    "output": "A comparison of correct and incorrect content versions.",
+    "viva": "Why maintain version identifiers? They help distinguish drafts from approved content."
+  },
+  "108": {
+    "steps": [
+      "Study the legal-risk examples associated with publication requirements",
+      "Identify missing permissions, ambiguous instructions or unsuitable content",
+      "Explain potential legal and production consequences",
+      "Record the unclear requirements for escalation",
+      "Confirm resolved issues before proceeding."
+    ],
+    "output": "A short risk assessment with proposed checks.",
+    "viva": "What is a publishing risk assessment? Identifying potential problems and deciding how to reduce them."
+  },
+  "109": {
+    "steps": [
+      "Review an example of a published paper containing an error",
+      "Identify whether the issue is a minor correction or a more substantial publication problem",
+      "Refer the issue to the responsible editor or publisher",
+      "Record the required correction process and verify the corrected version."
+    ],
+    "output": "An error analysis and suggested correction workflow.",
+    "viva": "Why should published errors be handled transparently? Readers need reliable information and a clear correction record."
+  },
+  "110": {
+    "steps": [
+      "Open the prescribed title-page template and identify its required elements",
+      "Insert the supplied content into the appropriate locations",
+      "Apply consistent paragraph and character formatting",
+      "Arrange the draft according to the specified publication structure",
+      "Review the template requirements and save."
+    ],
+    "output": "A formatted draft publication based on a standard template.",
+    "viva": "What is the purpose of a title-page template? To standardise the presentation of key publication information."
+  },
+  "111": {
+    "steps": [
+      "Inspect the supplied design and identify the specific issue",
+      "Record the affected page or element and explain why it conflicts with the requirement",
+      "Present the issue to the supervisor with possible options",
+      "Follow the approved response",
+      "Check the revised design."
+    ],
+    "output": "A design-issue escalation record.",
+    "viva": "Why escalate a design issue? The supervisor can approve decisions outside the trainee's authority."
+  },
+  "112": {
+    "steps": [
+      "Read the user/requester feedback and identify the affected design elements",
+      "Separate required changes from unrelated suggestions",
+      "Modify the text, images or layout as directed",
+      "Compare with the original design",
+      "Verify that feedback has been addressed and retain the revised version."
+    ],
+    "output": "A revised design with resolved feedback items.",
+    "viva": "Why record feedback before editing? To avoid missing requested changes or introducing unnecessary ones."
+  },
+  "113": {
+    "steps": [
+      "Review the assigned content and established specifications",
+      "Create the document using the required page settings",
+      "Place text and graphics, apply the agreed style and organise the layout",
+      "Check alignment, spacing and missing content",
+      "Save the design for review."
+    ],
+    "output": "A publication layout matching the assigned requirements.",
+    "viva": "Why check design against the specification? Visual attractiveness alone does not prove compliance."
+  },
+  "114": {
+    "steps": [
+      "Compare the client-reviewed design and the supplied correction instructions",
+      "Identify each required formatting change",
+      "Modify the affected elements while retaining approved content",
+      "Compare the revision with the review comments",
+      "Present the updated draft for approval."
+    ],
+    "output": "A corrected publication draft addressing client feedback.",
+    "viva": "Why preserve the previous version? To compare changes and recover the earlier design if necessary."
+  },
+  "115": {
+    "steps": [
+      "Review the quality-assurance/pre-press checklist",
+      "Inspect fonts, colour/tone, file format, image resolution and missing graphics",
+      "Review spot/process colour separation, profiles, trapping and trim/fold lines where relevant",
+      "Apply approved corrections and check the proof or test print",
+      "Prepare the validated draft for handoff."
+    ],
+    "output": "A corrected draft and completed pre-press checklist.",
+    "viva": "What is pre-press? Preparation and validation of publication files before printing."
+  },
+  "116": {
+    "steps": [
+      "During an instructor-arranged visit or demonstration, observe the publishing and printing operations",
+      "Identify the stages from content preparation to production output",
+      "Note the methods and equipment demonstrated",
+      "Discuss the differences between the observed methods",
+      "Submit an observation report."
+    ],
+    "output": "An observation report based on the actual visit or demonstration.",
+    "viva": "Why observe publishing workflows? To understand how design files become finished publications."
+  },
+  "117": {
+    "steps": [
+      "Open the supplied A4 design and prepare separate A5 and A3 versions",
+      "Adjust text and graphics for the changed dimensions instead of relying only on scaling",
+      "Check overlap, proportion, contrast, fonts and missing content",
+      "Review output resolution, colour and trim/fold information as applicable",
+      "Save the required production formats."
+    ],
+    "output": "A5 and A3 outputs derived from the assigned A4 design.",
+    "viva": "Why check layout after resizing? Content may overlap, become unreadable or fail production specifications."
+  },
+  "118": {
+    "steps": [
+      "Identify the approved final publication and its associated source files",
+      "Organise artwork, templates, illustrations, author notes and proofs by filename, date and format",
+      "Store them in the authorised database or storage location",
+      "Apply access controls and scheduled separate backups",
+      "Test retrieval of the final file."
+    ],
+    "output": "An organised publication archive and verified backup/retrieval demonstration.",
+    "viva": "Why store backups separately? A failure affecting the primary storage should not destroy every copy."
+  },
+  "119": {
+    "steps": [
+      "Review standards observed during the instructor-arranged industrial visit or demonstration",
+      "Identify which standards or specifications apply to the assigned publication category, such as manuals, magazines or brochures",
+      "Compare the output with those identified requirements",
+      "Record deviations and refer them for correction before release."
+    ],
+    "output": "A standards-compliance observation or checklist based on the actual training.",
+    "viva": "Why do publication standards vary? Different types of publications have different production and quality requirements."
+  }
+});
+// Original theory study guides based on the supplied NIMI 2022 professional knowledge syllabus and DTPO lesson plan sequence.
+const DTPO_THEORY_STUDY_GUIDES_2022 = Object.freeze({
+  "1": {
+    "title": "Computer fundamentals and workshop safety",
+    "points": [
+      "A computer accepts input, processes instructions, stores information and presents output. The CPU contains control and arithmetic/logic functions; memory holds working information.",
+      "Keep liquids away from electrical equipment, avoid loose cables, maintain good posture and switch off/unplug equipment before authorised maintenance. Mandatory signs are generally blue, prohibitions red, warnings yellow and safe-condition signs green.",
+      "Water, foam, CO2 and dry powder extinguishers serve different fire types. Read the extinguisher label and follow the institute's emergency procedure; never use water on energised electrical equipment. Raise the alarm and evacuate if unsafe."
+    ],
+    "example": "Example: scanning a photo is input, adjusting it is processing and printing it is output.",
+    "qa": [
+      [
+        "Name four basic computer functions.",
+        "Input, processing, storage and output."
+      ],
+      [
+        "Which extinguisher should be considered for energised electrical equipment?",
+        "Use an appropriately rated extinguisher such as CO2, following local training and the label; never water."
+      ]
+    ]
+  },
+  "2": {
+    "title": "Scope of DTPO, hardware and software",
+    "points": [
+      "Desktop publishing combines text, illustration and page layout to produce documents for print or digital distribution. Typical work includes books, brochures, advertisements, packaging and newsletters.",
+      "Hardware is the physical equipment: motherboard, processor, RAM, monitor, storage, keyboard, mouse and printer. Software is the set of instructions that controls the equipment or performs a task.",
+      "System software such as an operating system manages resources; application software such as Word or InDesign performs user tasks. Input, processing, storage and output devices work together."
+    ],
+    "example": "Example: a brochure designer uses InDesign (application), Windows (system software) and a printer (hardware).",
+    "qa": [
+      [
+        "What is hardware?",
+        "The physical parts of a computer system."
+      ],
+      [
+        "Give two fields where DTPO skills are useful.",
+        "Printing and publishing; advertising and graphic design are also examples."
+      ]
+    ]
+  },
+  "3": {
+    "title": "Motherboard components and processors",
+    "points": [
+      "The motherboard is the main circuit board that connects processing, memory, storage and expansion hardware. The CPU socket accepts a compatible processor; DIMM slots accept compatible RAM.",
+      "PCIe connects expansion devices such as graphics cards; SATA and M.2 interfaces connect compatible storage. Power connectors supply the board and CPU, and firmware (BIOS/UEFI) initialises hardware during startup.",
+      "The processor executes program instructions. Clock speed, core count, architecture and cache affect performance together; a faster clock alone does not guarantee faster work. Intel Core and AMD Ryzen are examples of processor families."
+    ],
+    "example": "Example: additional compatible RAM can improve work with large layered images when memory is the bottleneck.",
+    "qa": [
+      [
+        "What is the CPU socket?",
+        "The connection on a motherboard for a compatible processor."
+      ],
+      [
+        "What is the role of firmware?",
+        "Initialise hardware and begin the startup process."
+      ]
+    ]
+  },
+  "4": {
+    "title": "Input and output devices",
+    "points": [
+      "Input devices provide information or commands to the computer: keyboard, mouse, scanner, microphone and camera. Output devices present processed results: monitor, printer, speakers and projector.",
+      "A scanner converts physical pages or photographs into digital images. Optical resolution, colour depth and scan area influence the captured result. A monitor's resolution and colour behaviour influence how designs are reviewed.",
+      "Printers produce physical output; print technology, media support, dots per inch and colour consistency affect results. A touchscreen can function as both input and output."
+    ],
+    "example": "Example: scan a photograph, edit on the monitor and print a proof before final production.",
+    "qa": [
+      [
+        "Is a scanner an input or output device?",
+        "Input."
+      ],
+      [
+        "What does DPI mean?",
+        "Dots per inch, commonly used in printing and scanner specifications."
+      ]
+    ]
+  },
+  "5": {
+    "title": "Windows accessories",
+    "points": [
+      "Windows includes small utilities for common tasks. Notepad is useful for plain text and source snippets; WordPad, on older supported installations, provides simple rich-text editing.",
+      "Paint is a basic raster drawing and image-editing tool. Calculator performs arithmetic and other supported calculations. Snipping Tool captures a region or window of the screen.",
+      "File Explorer organises files and folders; search locates apps and documents. Accessory availability and menus depend on the Windows version, so use the corresponding installed tool."
+    ],
+    "example": "Example: capture a screenshot for a practical record, crop it in Paint and add it to a Word report.",
+    "qa": [
+      [
+        "Which accessory creates plain text?",
+        "Notepad."
+      ],
+      [
+        "Which utility captures part of the screen?",
+        "Snipping Tool."
+      ]
+    ]
+  },
+  "6": {
+    "title": "Document file features",
+    "points": [
+      "A word-processing document stores text together with formatting and layout, unlike plain text. It can contain images, tables, headers, footers and page numbers.",
+      "Character formatting controls fonts, emphasis and colour. Paragraph formatting controls alignment, indentation and spacing. Styles make repeated formatting consistent.",
+      "Common editable formats include DOCX, DOC, RTF and ODT; PDF is useful for distributing a fixed-layout output. Features may differ when saving between formats."
+    ],
+    "example": "Example: prepare an admission letter as DOCX, then export a PDF for distribution.",
+    "qa": [
+      [
+        "Which Word format is normally editable?",
+        "DOCX."
+      ],
+      [
+        "What is the purpose of a paragraph style?",
+        "To apply consistent reusable paragraph formatting."
+      ]
+    ]
+  },
+  "7": {
+    "title": "Text file versus document file",
+    "points": [
+      "A plain text file stores characters without embedded font styles, layout or pictures. TXT is a common extension; CSV uses delimited text to represent records.",
+      "A word-processing document stores content plus formatting, page structure and possibly images. DOCX supports rich content and is generally larger than a comparable plain-text file.",
+      "Text files are useful for logs, simple data and source code. Documents are useful for letters and formatted reports. Preserve the editable original when converting between formats."
+    ],
+    "example": "Example: a trainee list can be stored in CSV, but a formatted joining letter is better saved as DOCX.",
+    "qa": [
+      [
+        "Does TXT preserve bold or font colour?",
+        "No."
+      ],
+      [
+        "Why choose DOCX for a letter?",
+        "It supports page layout and rich formatting."
+      ]
+    ]
+  },
+  "8": {
+    "title": "Image files and BMP",
+    "points": [
+      "A bitmap or raster image is a grid of pixels. Pixel dimensions describe its digital size; PPI describes pixel density at a chosen physical size. Enlarging without adequate source resolution may reveal pixelation.",
+      "BMP commonly stores uncompressed pixel data and can be large. JPEG usually uses lossy compression and suits photographs; PNG offers lossless compression and can preserve transparency.",
+      "GIF supports a limited palette and simple animation; TIFF supports several storage options and is widely used in image and print workflows. Choose format by output, transparency and quality needs."
+    ],
+    "example": "Example: use transparent PNG for a screen logo and a suitable high-resolution TIFF or JPEG for a photograph, following print specifications.",
+    "qa": [
+      [
+        "Which format commonly preserves transparent backgrounds?",
+        "PNG."
+      ],
+      [
+        "Why can repeated JPEG saving reduce quality?",
+        "Its lossy compression can discard image detail."
+      ]
+    ]
+  },
+  "9": {
+    "title": "Typing tutor and touch typing",
+    "points": [
+      "A typing tutor develops accuracy, speed and keyboard familiarity through guided lessons, repeated drills and timed tests. WPM measures typing speed and accuracy records correct input.",
+      "The home row is ASDF for the left hand and JKL; for the right; raised marks on F and J help position index fingers without looking. Use the opposite hand's Shift key for capitals where appropriate.",
+      "Practise letters, numbers and punctuation progressively. Maintain relaxed shoulders, supported feet and neutral wrists; prioritise accuracy before speed. Review common errors and repeat targeted exercises."
+    ],
+    "example": "Example: compare a timed test before and after practising difficult keys.",
+    "qa": [
+      [
+        "What does WPM stand for?",
+        "Words per minute."
+      ],
+      [
+        "Why practise the home row?",
+        "It provides a consistent finger reference for touch typing."
+      ]
+    ]
+  },
+  "10": {
+    "title": "MS Office and Word interface",
+    "points": [
+      "Microsoft Office includes Word for documents, Excel for spreadsheets and PowerPoint for presentations. Word is used to create, edit, format and print text-rich documents.",
+      "The title bar identifies the document; Ribbon tabs group commands; Quick Access Toolbar offers frequent controls; document area displays content and status bar reports information such as page count.",
+      "Use File > New to create a document, File > Save As to name it, and File > Print to preview/select printer settings. Home handles basic formatting; Insert adds objects; Layout changes page setup."
+    ],
+    "example": "Example: prepare a letter with an inserted logo, save it as DOCX and preview before printing.",
+    "qa": [
+      [
+        "What is the Ribbon?",
+        "A tabbed collection of related commands."
+      ],
+      [
+        "Which application handles spreadsheets?",
+        "Microsoft Excel."
+      ]
+    ]
+  },
+  "11": {
+    "title": "Creating, saving and printing documents",
+    "points": [
+      "A new document may begin with a blank page or a template. Enter content, choose appropriate page dimensions and apply a consistent heading and body style.",
+      "Save updates the current document; Save As creates a separately named file or format. Choose an organised folder, descriptive filename and correct extension.",
+      "Print Preview shows pagination and layout before printing. Choose the correct printer, paper size, orientation, copies and page range; check the physical proof if needed."
+    ],
+    "example": "Example: save an editable report as DOCX and export a separate PDF, then print only the required pages.",
+    "qa": [
+      [
+        "What is the difference between Save and Save As?",
+        "Save updates the current file; Save As allows a new name, location or format."
+      ],
+      [
+        "Why use Print Preview?",
+        "To check layout, page range and scaling before printing."
+      ]
+    ]
+  },
+  "12": {
+    "title": "Fonts, colour, formatting and tables",
+    "points": [
+      "A font is a particular representation of a typeface. Size, weight, italic treatment and colour create visual hierarchy. Use readable combinations and sufficient contrast.",
+      "Character formatting changes selected text; paragraph formatting sets alignment, spacing and indents. Styles organise headings and body text consistently across a document.",
+      "Tables organise data into rows, columns and cells. Use suitable column widths, header formatting, borders and alignment; avoid excessive decorative elements."
+    ],
+    "example": "Example: create a timetable using bold headings, a consistent colour scheme and aligned table cells.",
+    "qa": [
+      [
+        "What is character formatting?",
+        "Formatting applied to individual characters or selected text."
+      ],
+      [
+        "What is the intersection of a row and column called?",
+        "A cell."
+      ]
+    ]
+  },
+  "13": {
+    "title": "Styles and mail merge",
+    "points": [
+      "A style stores reusable formatting attributes. Paragraph styles apply to whole paragraphs, while character styles affect selected text. Changing a style can update all text using it.",
+      "Create or modify styles in Word's Styles controls and save them in an appropriate document/template for reuse. Consistent style names help maintain hierarchy.",
+      "Mail merge combines a main document with a structured recipient list. Merge fields represent columns such as Name or Address; preview records before generating personalised letters, labels or envelopes."
+    ],
+    "example": "Example: generate individual certificates from a single layout and an authorised list of trainee names.",
+    "qa": [
+      [
+        "What is a merge field?",
+        "A placeholder replaced with a value from the data source."
+      ],
+      [
+        "Why use styles instead of manually formatting every heading?",
+        "They maintain consistency and simplify revisions."
+      ]
+    ]
+  },
+  "14": {
+    "title": "Excel formulas, functions and spreadsheet links",
+    "points": [
+      "A workbook contains worksheets with rows, columns and cells; a cell reference such as B2 identifies a location. Formulas begin with = and calculate using values or references.",
+      "Functions are built-in operations: SUM adds, AVERAGE finds the mean, IF selects between outcomes and AND tests multiple conditions. Relative references change on copying; absolute references such as $B$2 remain fixed.",
+      "Sorting changes record order, filtering limits visible records, conditional formatting highlights values meeting rules and Freeze Panes keeps headers visible. Cross-sheet links such as =Sheet2!B2 reference another sheet."
+    ],
+    "example": "Example: =SUM(B2:F2) totals five assessment values, while =IF(G2>=60,\"Pass\",\"Review\") illustrates a sample rule, not an official pass criterion.",
+    "qa": [
+      [
+        "Which symbol starts an Excel formula?",
+        "=."
+      ],
+      [
+        "What does conditional formatting do?",
+        "Changes cell appearance according to defined rules."
+      ]
+    ]
+  },
+  "15": {
+    "title": "PowerPoint presentations",
+    "points": [
+      "PowerPoint organises information into slides. Themes define visual appearance and layouts arrange placeholders for headings, text and other content.",
+      "Insert pictures, tables, shapes or charts to communicate information clearly. Use consistent fonts, a limited colour palette, readable contrast and concise text.",
+      "Animations affect slide objects; transitions affect the change between slides. Use Animation Pane for sequencing, Slide Show for preview and Rehearse Timings for timing practice."
+    ],
+    "example": "Example: create an admission presentation with a title slide, course details, photographs and a closing slide; test transitions before showing it.",
+    "qa": [
+      [
+        "What is a transition?",
+        "An effect between slides."
+      ],
+      [
+        "What does F5 normally do in desktop PowerPoint?",
+        "Starts the slide show from the beginning."
+      ]
+    ]
+  },
+  "16": {
+    "title": "Networking models and topologies",
+    "points": [
+      "A computer network connects devices so they can exchange information and share resources such as files, printers or internet access.",
+      "In client-server networking a server provides services to clients, often allowing centralised administration. In peer-to-peer networking devices share resources directly; access control is still required.",
+      "Topology describes connection arrangement: star uses a central connection device; bus shares a common line; ring links nodes in a loop; mesh provides multiple paths. Each has different cost and fault-tolerance characteristics."
+    ],
+    "example": "Example: lab PCs connected to a central switch form a common star arrangement.",
+    "qa": [
+      [
+        "What is peer-to-peer networking?",
+        "Direct sharing between participating computers."
+      ],
+      [
+        "Which topology connects devices to a central device?",
+        "Star."
+      ]
+    ]
+  },
+  "17": {
+    "title": "LAN, MAN and WAN",
+    "points": [
+      "A local area network (LAN) connects devices in a limited area such as a room, building or campus. It can use Ethernet or Wi-Fi.",
+      "A metropolitan area network (MAN) connects networks across a metropolitan area. A wide area network (WAN) connects distant locations, often using telecommunications infrastructure.",
+      "Geographic scope, administrative responsibility, link capacity and cost distinguish these networks. The internet is a global interconnection of networks rather than a single local network."
+    ],
+    "example": "Example: the institute lab is a LAN; a network linking branches across cities is a WAN.",
+    "qa": [
+      [
+        "Expand LAN.",
+        "Local Area Network."
+      ],
+      [
+        "Which covers a larger geographic area, LAN or WAN?",
+        "WAN."
+      ]
+    ]
+  },
+  "18": {
+    "title": "Network devices, cables and wireless",
+    "points": [
+      "A modem connects suitable access technologies to a network; a hub repeats traffic to its ports; a switch forwards local frames using address information.",
+      "A router forwards packets between networks; a bridge connects network segments; a gateway provides access or translation between networks or systems.",
+      "Twisted-pair Ethernet, coaxial cable and fibre optic cable are different transmission media. Wi-Fi uses radio communications for networking; Bluetooth supports short-range device connections."
+    ],
+    "example": "Example: a switch connects lab computers and a router connects the lab network to another network.",
+    "qa": [
+      [
+        "What is the difference between a hub and a switch?",
+        "A hub repeats traffic; a switch can forward frames toward the appropriate port."
+      ],
+      [
+        "Which medium uses light signals?",
+        "Optical fibre."
+      ]
+    ]
+  },
+  "19": {
+    "title": "Internet, WWW, browsers and search",
+    "points": [
+      "The internet connects networks using common communication protocols. The World Wide Web is one service that delivers linked resources through HTTP/HTTPS.",
+      "A web browser such as Edge or Firefox requests and displays webpages. A web server receives requests and returns content. A URL identifies a resource's location.",
+      "A search engine discovers and indexes available resources and ranks results for queries. Check source credibility, permissions and date before using online information in a publication."
+    ],
+    "example": "Example: open an official syllabus webpage in a browser, using a search engine to locate it if necessary.",
+    "qa": [
+      [
+        "Is the WWW the same as the internet?",
+        "No; the web is a service running on the internet."
+      ],
+      [
+        "What is a browser?",
+        "Software for requesting and displaying web resources."
+      ]
+    ]
+  },
+  "20": {
+    "title": "DNS and email communication",
+    "points": [
+      "The Domain Name System (DNS) resolves names such as example.com to network records, including addresses. It avoids requiring users to remember numeric addresses.",
+      "An email address includes a local part and domain separated by @. SMTP handles sending/relay; IMAP synchronises mailbox contents and POP3 retrieves messages.",
+      "A clear subject, correct recipients, accurate attachments and appropriate To/Cc/Bcc use support professional communication. Verify suspicious links and avoid sending private records to unauthorised recipients."
+    ],
+    "example": "Example: send an approved design proof to a client with its version in the subject.",
+    "qa": [
+      [
+        "Expand DNS.",
+        "Domain Name System."
+      ],
+      [
+        "Which protocol is commonly used for sending email?",
+        "SMTP."
+      ]
+    ]
+  },
+  "21": {
+    "title": "Video communication and social networks",
+    "points": [
+      "Video conferencing combines microphone, camera, display and network communication. Common controls include mute, camera toggle, screen sharing and meeting chat.",
+      "Social networks support sharing content, building connections and communicating with an audience. A designer may publish a portfolio or institute-approved announcements.",
+      "Before sharing a screen, close confidential windows; verify recipients and permissions. Obtain approval for photographs and recordings and follow institute privacy rules."
+    ],
+    "example": "Example: present a brochure to an instructor via an online meeting, sharing only its design window.",
+    "qa": [
+      [
+        "Why mute when not speaking?",
+        "To reduce unwanted background noise."
+      ],
+      [
+        "What is a professional use of social networking?",
+        "Showcasing authorised portfolio work."
+      ]
+    ]
+  },
+  "22": {
+    "title": "Network security protocols",
+    "points": [
+      "Network security protects confidentiality, integrity and availability. Use strong unique credentials, authorised access, software updates and suitable backups.",
+      "HTTPS uses TLS to protect data in transit between browser and server; WPA2/WPA3 protect suitable Wi-Fi connections. A VPN may provide an encrypted tunnel; a firewall filters traffic according to rules.",
+      "Use approved networks, check website addresses, avoid untrusted downloads and never share passwords or OTPs. Encryption does not by itself guarantee a website is trustworthy."
+    ],
+    "example": "Example: share a design proof over HTTPS using restricted access rather than making a private folder public.",
+    "qa": [
+      [
+        "What does a firewall do?",
+        "Filters network traffic according to rules."
+      ],
+      [
+        "What does HTTPS protect?",
+        "Data in transit, when the connection and certificate are valid."
+      ]
+    ]
+  },
+  "23": {
+    "title": "Scanning documents in Windows",
+    "points": [
+      "A scanner converts a physical document or photograph into a digital raster image. Flatbed scanners use a glass surface; feeders support appropriate multi-page originals.",
+      "Install the compatible driver and choose the scanner in Windows Scan or an approved scanner application. Select source, resolution, colour mode and output format; preview before scanning.",
+      "Check that the entire original is captured, orientation is correct and text is readable. Save in the intended folder with a descriptive name and protect confidential documents."
+    ],
+    "example": "Example: scan an application form, review all edges and save a clearly named file.",
+    "qa": [
+      [
+        "What is the purpose of scan preview?",
+        "To check framing and settings before capture."
+      ],
+      [
+        "Name two scanner types.",
+        "Flatbed and document-feeder scanner."
+      ]
+    ]
+  },
+  "24": {
+    "title": "Scanner settings and USB/wireless printing",
+    "points": [
+      "Resolution determines captured pixel detail; colour mode may be colour, grayscale or black and white. Choose an output file format suited to the task and required quality.",
+      "A USB printer communicates through a direct cable connection. A wireless/network printer must be configured on an authorised network and added using supported discovery or address settings.",
+      "Select the correct driver, media size, quality and orientation. Scan a test or print a proof, then correct settings if output is cropped or blurred."
+    ],
+    "example": "Example: capture a photograph in colour and print a proof using matching photo-paper settings.",
+    "qa": [
+      [
+        "What is grayscale?",
+        "An image represented by shades of gray."
+      ],
+      [
+        "Why match the printer and actual paper size?",
+        "To prevent unexpected scaling or clipping."
+      ]
+    ]
+  },
+  "25": {
+    "title": "Printer settings, fax and multifunction printers",
+    "points": [
+      "Print settings include paper size/type, orientation, resolution or quality, copies, page range, colour mode and duplex options where supported.",
+      "A multifunction printer combines printing, scanning and copying, and may include fax. Traditional fax sends document image information through a telephone connection; available features depend on equipment.",
+      "Fax settings may include sender information, resolution, auto-answer and dial settings. Confirm destination and transmission status, especially for confidential documents."
+    ],
+    "example": "Example: choose duplex for a two-sided training handout, but use suitable quality and media settings for a photo print.",
+    "qa": [
+      [
+        "What is duplex printing?",
+        "Printing on both sides of a sheet."
+      ],
+      [
+        "What does a multifunction printer combine?",
+        "Multiple functions such as print, scan and copy."
+      ]
+    ]
+  },
+  "26": {
+    "title": "Benefits of Adobe InDesign",
+    "points": [
+      "InDesign is a desktop publishing and page-layout application for combining text and graphics in multi-page publications.",
+      "Text frames and threaded stories support flowing text across pages; paragraph and character styles maintain consistent typography. Parent/master pages repeat common elements such as page numbers.",
+      "Guides, margins, columns, linked graphics, swatches and preflight controls help prepare output. Export PDF for the intended print or interactive workflow, using the required settings."
+    ],
+    "example": "Example: design a multi-page institute prospectus using reusable headings and page-number layouts.",
+    "qa": [
+      [
+        "What is a parent/master page?",
+        "A reusable page layout applied to document pages."
+      ],
+      [
+        "What is threaded text?",
+        "Text flowing between linked text frames."
+      ]
+    ]
+  },
+  "27": {
+    "title": "Adobe PageMaker features",
+    "points": [
+      "PageMaker is an earlier desktop publishing application used for combining text, graphics and page layouts in publications. It is a legacy tool rather than a current publishing platform.",
+      "Its features include page setup, text placement, columns, master pages and basic typography. It supported publication production using the workflow and file formats of its era.",
+      "Modern workflows often use InDesign for more advanced typography, colour control and output. Preserve a copy of legacy documents when transferring content and check fonts and layout."
+    ],
+    "example": "Example: compare an old PageMaker newsletter with a recreated InDesign layout, checking for changed line breaks.",
+    "qa": [
+      [
+        "What type of application is PageMaker?",
+        "Desktop publishing/page layout."
+      ],
+      [
+        "What should be checked when migrating legacy layouts?",
+        "Fonts, text flow, graphics and page appearance."
+      ]
+    ]
+  },
+  "28": {
+    "title": "Font and colour schemes; InDesign versus PageMaker",
+    "points": [
+      "Typography uses typefaces, size, weight, spacing and alignment to guide reading. A colour scheme establishes a consistent set of colours; choose contrast and output-appropriate colour values.",
+      "InDesign offers extensive paragraph/character styles, linked graphics, typography controls, reusable pages, swatches and preflight workflows. PageMaker provides older basic page-layout functions.",
+      "Both can organise publication content, but they differ in supported formats, controls and compatibility. Compare features against the publication's requirements rather than relying on appearance alone."
+    ],
+    "example": "Example: create a magazine layout with consistent headline styles and controlled CMYK swatches.",
+    "qa": [
+      [
+        "Why use swatches?",
+        "To reuse and manage consistent colours."
+      ],
+      [
+        "What is preflight?",
+        "Checking a document for output-related problems before production."
+      ]
+    ]
+  },
+  "29": {
+    "title": "Comparison of InDesign versions",
+    "points": [
+      "Different software releases change available features, file compatibility, interface controls and operating-system requirements. Compare the installed release with the intended project workflow.",
+      "Compare text and typography controls, object positioning, linked graphics, colour management, export formats, preflight and collaboration options. Newer releases may improve some of these features.",
+      "Before opening newer files in older installations, verify compatibility and retain the source. Interchange formats may help but can change unsupported features, so proof the result."
+    ],
+    "example": "Example: compare a document's PDF export and text layout in two available versions and record differences.",
+    "qa": [
+      [
+        "Why retain an original INDD file before conversion?",
+        "To preserve the original editable design and recover if conversion changes it."
+      ],
+      [
+        "Does a newer file always open unchanged in an older release?",
+        "No; compatibility depends on the versions and features."
+      ]
+    ]
+  },
+  "30": {
+    "title": "System requirements for formatting software",
+    "points": [
+      "Check the specific software version's supported operating system, processor architecture, RAM, storage, display and graphics requirements before installation.",
+      "RAM supports active documents and multitasking; processor and GPU capabilities affect editing operations; storage speed and available temporary space influence large image or layout workloads.",
+      "Minimum requirements indicate basic support, not necessarily comfortable performance. Use licensed software, approved installers, updated compatible drivers and adequate storage for source files and backups."
+    ],
+    "example": "Example: a PC with insufficient memory may slow down when editing several high-resolution layered images.",
+    "qa": [
+      [
+        "Why is free storage important?",
+        "Applications need space for installed files, working data and temporary files."
+      ],
+      [
+        "Where should version-specific requirements be checked?",
+        "The software vendor's documentation."
+      ]
+    ]
+  },
+  "31": {
+    "title": "Benefits of Adobe Illustrator",
+    "points": [
+      "Illustrator is primarily a vector graphics application. Paths use anchor points and segments rather than a fixed pixel grid; vector artwork can be scaled without losing path sharpness.",
+      "Shape and Pen tools build logos and illustrations; type controls support lettering, and multiple artboards organise related designs. Fills, strokes and swatches control appearance.",
+      "The editable AI file preserves design structure; export PDF, SVG or raster formats according to intended use. Check colour, fonts and any embedded raster content when preparing print artwork."
+    ],
+    "example": "Example: design a logo once and adapt the vector artwork for a visiting card and a large banner.",
+    "qa": [
+      [
+        "Why is vector artwork useful for logos?",
+        "It scales without the pixelation of raster-only artwork."
+      ],
+      [
+        "What is an artboard?",
+        "A defined drawing/output area."
+      ]
+    ]
+  },
+  "32": {
+    "title": "Illustrator applications and software-version comparison",
+    "points": [
+      "The supplied syllabus repeats InDesign version comparison in the Illustrator unit, while the existing lesson plan uses this topic for Illustrator applications. Both are included here to support either title.",
+      "Illustrator supports logo design, typography, illustrations, vector graphics, character artwork and interface-design assets. Artboards, paths, shape tools and reusable colours help organise such designs.",
+      "Compare available InDesign releases by typography, page layout, graphic links, colour management, output compatibility and export controls. Version-specific features must be checked on the installed software."
+    ],
+    "example": "Example: create vector icons for an interface in Illustrator and compare layout/export support in the available InDesign versions.",
+    "qa": [
+      [
+        "Which application is primarily used for vector illustrations?",
+        "Adobe Illustrator."
+      ],
+      [
+        "What should be compared between InDesign versions?",
+        "Available features, output compatibility and system requirements."
+      ]
+    ]
+  },
+  "33": {
+    "title": "Illustrator application areas",
+    "points": [
+      "A logo communicates identity through a symbol or lettering; illustrations communicate a subject visually. Vector paths, shapes and controlled typography are useful for both.",
+      "Graphic design combines text, images and composition. Character design uses repeated shapes and consistent visual traits; interface design uses icons and other visual assets to support usability.",
+      "Illustrator is primarily vector-based, whereas Photoshop specialises in pixel-based image editing. Use an appropriate mix of vector and raster content, preserve editable sources and choose output formats by purpose."
+    ],
+    "example": "Example: create vector icons in Illustrator and prepare photographic images in Photoshop for a brochure.",
+    "qa": [
+      [
+        "Which design uses lettering as its main identity?",
+        "A typographic or wordmark logo."
+      ],
+      [
+        "What is Photoshop primarily used for?",
+        "Raster image editing and composition."
+      ]
+    ]
+  },
+  "34": {
+    "title": "Benefits of Photoshop and CorelDRAW",
+    "points": [
+      "Photoshop specialises in editing photographs and pixel-based compositions. Layers, selections, masks, retouching and colour adjustments support controlled changes.",
+      "CorelDRAW is primarily a vector design and page-layout application. It supports scalable shapes, node editing, typography and print-oriented workflows.",
+      "Select the tool according to the content: photographs and detailed pixel editing suit Photoshop; scalable logos, signs and many print layouts suit CorelDRAW. They can complement each other in a publication."
+    ],
+    "example": "Example: retouch a portrait in Photoshop and place the finished image in a CorelDRAW poster.",
+    "qa": [
+      [
+        "Which is primarily a raster editor?",
+        "Photoshop."
+      ],
+      [
+        "Which is suited to vector signage?",
+        "CorelDRAW."
+      ]
+    ]
+  },
+  "35": {
+    "title": "Features of Photoshop and CorelDRAW",
+    "points": [
+      "Photoshop features include pixel selections, layer masks, adjustment layers, filters, painting, cropping and retouching. PSD preserves many editable features.",
+      "CorelDRAW features include vector objects, nodes, curves, artistic and paragraph text, fills, outlines, page controls and colour management. CDR preserves the drawing's editable structure.",
+      "Both can include text and images, but their primary editing models differ. Select export format, colour profile and resolution according to final delivery."
+    ],
+    "example": "Example: use a layer mask to remove a photo background in Photoshop, then use nodes to refine a vector logo in CorelDRAW.",
+    "qa": [
+      [
+        "What is node editing?",
+        "Changing points and segments that define a vector path."
+      ],
+      [
+        "What is a layer mask?",
+        "A control for hiding or revealing parts of a layer."
+      ]
+    ]
+  },
+  "36": {
+    "title": "Photoshop and CorelDRAW version comparison",
+    "points": [
+      "Software releases may differ in tool availability, interface layout, supported formats, performance, colour management and system requirements.",
+      "Compare Photoshop versions for selection, masking, retouching, adjustment and export workflows; compare CorelDRAW versions for vector tools, typography, object effects and print/export workflows.",
+      "Use the installed version's documentation for exact feature availability. Avoid assuming that a file created with a newer effect will retain full editability in an older release."
+    ],
+    "example": "Example: compare the same vector export and raster editing task in two available versions and record differences.",
+    "qa": [
+      [
+        "Why check compatibility before sharing an editable file?",
+        "The recipient may use a version that cannot interpret newer features."
+      ],
+      [
+        "What should be compared besides tools?",
+        "Supported file formats, system requirements and output quality."
+      ]
+    ]
+  },
+  "37": {
+    "title": "Photoshop typography, colours and tool groups",
+    "points": [
+      "Font, size, weight, alignment and contrast establish text hierarchy; choose a colour scheme appropriate for the intended screen or print design.",
+      "Selection tools isolate pixels; Crop changes the image boundary; Slice divides an image for supported output workflows. Ruler and Eyedropper help measure or sample information.",
+      "Healing/Clone tools retouch; Brush and Gradient paint; Pen and Type create paths and text; Hand and Zoom navigate without changing image dimensions. Use layers and masks for editable work."
+    ],
+    "example": "Example: select a subject, mask its background and add a clearly legible title on another layer.",
+    "qa": [
+      [
+        "What is the Eyedropper used for?",
+        "Sampling colour values."
+      ],
+      [
+        "Does zooming change image pixel dimensions?",
+        "No, it changes the viewing magnification."
+      ]
+    ]
+  },
+  "38": {
+    "title": "Photoshop menus, arrangement, layout, effects and bitmap",
+    "points": [
+      "File manages opening, saving and export; Edit provides editing commands; Image controls image properties; Layer manages layer operations; Select and Filter contain selection and effect tools.",
+      "Window manages panels and document arrangements. Canvas size, guides, rulers and alignment help organise a layout. Layer order determines which visible elements cover others.",
+      "Filters and layer styles create visual effects; use an editable or reversible workflow where possible. Bitmap mode represents pixels using one bit (black or white), unlike grayscale or RGB."
+    ],
+    "example": "Example: use guides to align two photographs and apply a layer style to a title without flattening the original.",
+    "qa": [
+      [
+        "What is Bitmap mode in Photoshop?",
+        "A one-bit black-and-white image mode."
+      ],
+      [
+        "Which menu manages panel visibility?",
+        "Window."
+      ]
+    ]
+  },
+  "39": {
+    "title": "Photoshop image-development workflow",
+    "points": [
+      "Start with a suitable source image or create a document with appropriate dimensions, resolution and colour mode. Save an editable working copy before major changes.",
+      "Use crop/resize controls, selections, retouching, masks, adjustment layers and compositing to develop the image. Compare changes with the original and avoid unnecessary quality loss.",
+      "Inspect details and overall composition, check colour and legibility, save the layered PSD and export a separate file suitable for print or screen delivery."
+    ],
+    "example": "Example: correct brightness, remove a blemish and place a portrait on a designed background.",
+    "qa": [
+      [
+        "Why preserve the PSD?",
+        "It retains editable layers and other working information."
+      ],
+      [
+        "What is the difference between crop and resize?",
+        "Crop removes outer image areas; resize changes dimensions."
+      ]
+    ]
+  },
+  "40": {
+    "title": "Formatting versus design operations",
+    "points": [
+      "Formatting controls presentation attributes such as font, spacing, dimensions, orientation, colour mode and alignment. It ensures consistency with a specification.",
+      "Design operations make creative decisions about hierarchy, composition, balance, contrast, imagery and overall communication. A design should serve the intended audience and purpose.",
+      "Both operations work together: a strong concept still needs accurate page and output settings, while correct formatting alone does not guarantee effective communication."
+    ],
+    "example": "Example: choosing a poster's visual hierarchy is design; setting A3 size, bleed and type sizes is formatting.",
+    "qa": [
+      [
+        "What is visual hierarchy?",
+        "The arrangement that guides attention through content."
+      ],
+      [
+        "Give one formatting operation.",
+        "Setting font size, page size or alignment."
+      ]
+    ]
+  },
+  "41": {
+    "title": "CorelDRAW system requirements",
+    "points": [
+      "Check the chosen CorelDRAW release for supported Windows or other operating systems, processor, RAM, disk capacity, display and graphics support.",
+      "Complex vector documents may contain many nodes, effects, linked images and fonts. Sufficient memory and storage help maintain responsiveness and allow output processing.",
+      "Install from an authorised source, verify licence and compatible drivers, and keep enough space for artwork, temporary files and backups. Exact minimum values depend on release."
+    ],
+    "example": "Example: review vendor requirements before installing CorelDRAW on a lab computer intended for large-format design.",
+    "qa": [
+      [
+        "Why check operating-system support?",
+        "An incompatible system may not install or run the application reliably."
+      ],
+      [
+        "Why are fonts important?",
+        "They affect text appearance and output compatibility."
+      ]
+    ]
+  },
+  "42": {
+    "title": "Benefits of CorelDRAW",
+    "points": [
+      "CorelDRAW enables scalable vector drawing and precision layout. Shape, curve and node controls support logos, diagrams, signage and illustration.",
+      "Artistic and paragraph text allow lettering and longer text; pages, guides and object alignment help organise print designs. Fills, outlines and colour systems provide visual control.",
+      "The application supports importing/exporting various formats and preparing artwork for output. Verify final dimensions, colours, fonts and raster-image quality against vendor specifications."
+    ],
+    "example": "Example: create a vector nameboard with exact dimensions and export an approved print PDF.",
+    "qa": [
+      [
+        "Why use vector curves for a sign?",
+        "They can be scaled accurately without pixelating the curves."
+      ],
+      [
+        "Which file preserves editable CorelDRAW objects?",
+        "CDR."
+      ]
+    ]
+  },
+  "43": {
+    "title": "CorelDRAW version comparison and fill tools",
+    "points": [
+      "Compare available CorelDRAW releases by toolbox, interface, supported formats, vector editing, typography, colour management and output capabilities.",
+      "Uniform fills apply a solid colour; gradient/fountain fills create gradual transitions; interactive fill tools provide visual controls for adjusting fill behaviour. Available presets differ by version.",
+      "Newer or older versions may handle effects differently. Keep the editable source and test exported artwork on the target software or production system."
+    ],
+    "example": "Example: compare the same gradient-filled shape and its PDF export in two versions.",
+    "qa": [
+      [
+        "What is a fountain fill?",
+        "A gradual colour transition applied to an object."
+      ],
+      [
+        "Why test exported artwork?",
+        "To confirm the intended appearance and compatibility."
+      ]
+    ]
+  },
+  "44": {
+    "title": "CorelDRAW toolbox",
+    "points": [
+      "Pick selects, moves, scales and rotates objects; Shape edits nodes and segments; Zoom changes viewing magnification. Freehand, Bézier and related curve tools draw paths.",
+      "Rectangle, Ellipse and other shape tools create geometric objects; Text adds artistic or paragraph text. Interactive tools can apply effects such as blends and transparency.",
+      "Eyedropper samples properties; outline controls change stroke appearance; fill tools apply solid or gradient colours. The property bar changes to suit the active tool or selection."
+    ],
+    "example": "Example: draw a badge with Ellipse, add text, adjust a curve with Shape and apply a consistent fill.",
+    "qa": [
+      [
+        "Which tool edits nodes?",
+        "Shape tool."
+      ],
+      [
+        "What does the Pick tool do?",
+        "Selects and transforms objects."
+      ]
+    ]
+  },
+  "45": {
+    "title": "Vector, bitmap, colour models and page controls",
+    "points": [
+      "Vector graphics use mathematical paths; bitmap images use pixels. A vector logo can scale cleanly, while a raster photograph depends on adequate resolution.",
+      "RGB represents red, green and blue light for displays. CMYK represents cyan, magenta, yellow and black process inks in printing. Pantone is a colour standard system often used for specified spot inks.",
+      "Portrait/landscape set page orientation; paper size controls dimensions. Toolbars group commands, the property bar shows context controls, and the status bar reports information about the selected object or operation."
+    ],
+    "example": "Example: create an A4 portrait brochure using a vector logo, high-resolution photo and printer-specified colour settings.",
+    "qa": [
+      [
+        "Expand CMYK.",
+        "Cyan, Magenta, Yellow and Key/Black."
+      ],
+      [
+        "What is landscape orientation?",
+        "A page wider than it is tall."
+      ]
+    ]
+  },
+  "46": {
+    "title": "Cloud computing and cloud servers",
+    "points": [
+      "Cloud computing provides computing resources through a network on demand. A cloud server is a provisioned computing environment that can run applications or services.",
+      "Public cloud uses provider infrastructure; private cloud serves a dedicated organisation; hybrid cloud combines environments. Virtual machines and managed services are different resource approaches.",
+      "Benefits include flexible capacity and remote access; risks include billing, access control and outages. Configure least-privilege access and stop unused approved training resources."
+    ],
+    "example": "Example: demonstrate a small web server in an authorised training environment without exposing private files.",
+    "qa": [
+      [
+        "What is a cloud server?",
+        "A provisioned server environment delivered through cloud infrastructure."
+      ],
+      [
+        "What is hybrid cloud?",
+        "A combination of public and private cloud environments."
+      ]
+    ]
+  },
+  "47": {
+    "title": "Cloud storage and backup",
+    "points": [
+      "Cloud storage keeps data in remote provider-managed systems accessible through a network. Object storage commonly organises objects in buckets; file-oriented services support folders and collaboration.",
+      "Amazon S3 and Azure Blob Storage are object-storage examples; Google Drive and OneDrive support file storage and sharing. Service features and permissions vary.",
+      "Sync keeps selected copies updated, whereas backup preserves recoverable copies. Restrict sharing, organise versions, keep separate backups and periodically verify restoration."
+    ],
+    "example": "Example: store approved brochure source files in a restricted team folder and keep a separate recovery copy.",
+    "qa": [
+      [
+        "What is an object-storage bucket?",
+        "A container for stored objects."
+      ],
+      [
+        "Is syncing always the same as backup?",
+        "No; sync can also propagate deletion or unwanted changes."
+      ]
+    ]
+  },
+  "48": {
+    "title": "Web servers, Apache and IIS",
+    "points": [
+      "A web server receives HTTP/HTTPS requests and returns resources or responses generated by an application. It may host static files, route requests and record access logs.",
+      "Apache HTTP Server is a cross-platform open-source web server; Internet Information Services (IIS) is Microsoft's web-server platform. Both require correct configuration and access controls.",
+      "Important settings include document root, supported ports, host configuration, TLS and logging. Test a local training site and restrict unnecessary public access."
+    ],
+    "example": "Example: open a locally hosted HTML page to confirm the server returns the correct document.",
+    "qa": [
+      [
+        "What is HTTP used for?",
+        "Communication between web clients and servers."
+      ],
+      [
+        "Expand IIS.",
+        "Internet Information Services."
+      ]
+    ]
+  },
+  "49": {
+    "title": "Web hosting procedure",
+    "points": [
+      "Web hosting provides a location and service for making a website accessible. A domain name identifies the site; DNS connects that name to the appropriate hosting service.",
+      "Prepare and test website files, select an authorised hosting service, configure the domain/DNS, upload or deploy using approved tools and enable HTTPS where supported.",
+      "Verify links, layout, expected domain and access controls after deployment. Keep source and backup copies, and protect account credentials; never expose private material in public hosting folders."
+    ],
+    "example": "Example: publish a sample HTML portfolio to a designated training host and verify its public URL.",
+    "qa": [
+      [
+        "What is the purpose of web hosting?",
+        "To make website resources available through a server."
+      ],
+      [
+        "What connects a domain name to hosting?",
+        "Appropriate DNS records."
+      ]
+    ]
+  },
+  "50": {
+    "title": "Online productivity and learning platforms",
+    "points": [
+      "Google Forms collects structured responses; Sheets organises and calculates spreadsheet data; Drive stores and shares files using configurable permissions.",
+      "Google Classroom supports course communication and assignments. Moodle, Chamilo, Open edX, Totara Learn and Canvas support learning-management activities such as content delivery and assessment; exact capabilities differ.",
+      "Select tools based on course requirements, accessibility, data privacy and institute approval. Give users only necessary permissions and verify student-visible material before publishing."
+    ],
+    "example": "Example: collect course feedback using an approved form and review aggregate responses in a spreadsheet.",
+    "qa": [
+      [
+        "What is an LMS?",
+        "A Learning Management System."
+      ],
+      [
+        "Which tool is suited to collecting structured responses?",
+        "Google Forms."
+      ]
+    ]
+  },
+  "51": {
+    "title": "Publication content and requirements",
+    "points": [
+      "Publication content includes books, leaflets, magazines, reports, advertisements, websites and packaging information. Identify audience, purpose, language and delivery medium.",
+      "Content requirements cover approved text, illustrations, version and permissions. Design requirements cover size, typography, colour, layout and branding. Production requirements cover format, print method, quantity, deadline and quality.",
+      "Document the agreed brief, identify missing or conflicting requirements, obtain clarification from the responsible person and confirm approval before production."
+    ],
+    "example": "Example: record whether a brochure is A5 or A4, its language, final copy and print quantity before designing.",
+    "qa": [
+      [
+        "Why establish requirements first?",
+        "To reduce errors, rework and unsuitable output."
+      ],
+      [
+        "What is a design brief?",
+        "A record of the intended design and its requirements."
+      ]
+    ]
+  },
+  "52": {
+    "title": "Printing technologies",
+    "points": [
+      "Letterpress uses a raised printing surface; offset lithography transfers an image from plate to blanket and then substrate, often for commercial publications.",
+      "Screen printing pushes ink through selected open areas of a mesh; gravure uses recessed cells to transfer ink and suits certain long production runs; flexography uses flexible relief plates, commonly for labels and packaging.",
+      "Choose technology according to quantity, material, detail, colour, cost and finish. Confirm the required pre-press specifications with the production team."
+    ],
+    "example": "Example: compare offset for a large run of brochures with screen printing for an approved textile design.",
+    "qa": [
+      [
+        "Which printing process uses flexible relief plates?",
+        "Flexography."
+      ],
+      [
+        "What intermediate surface is typical in offset printing?",
+        "A rubber blanket."
+      ]
+    ]
+  },
+  "53": {
+    "title": "Digital printing and requirement issues",
+    "points": [
+      "Digital printing produces output from digital files without conventional plate preparation for each job. It is useful for shorter runs and variable-data printing.",
+      "Inkjet and electrophotographic/toner technologies are common digital methods. Output quality and suitable substrates depend on the device and its settings.",
+      "Common issues include wrong size, missing images/fonts, insufficient resolution, colour mismatch, incorrect file format and unapproved changes. Check specifications and proof before releasing a job."
+    ],
+    "example": "Example: print a small batch of personalised certificates using approved names and check a proof first.",
+    "qa": [
+      [
+        "What is variable-data printing?",
+        "Changing selected information between printed copies."
+      ],
+      [
+        "Why print a proof?",
+        "To catch content, layout or output problems before production."
+      ]
+    ]
+  },
+  "54": {
+    "title": "Consequences of publishing incorrect content",
+    "points": [
+      "Publishing the wrong draft, version or language can communicate incorrect prices, instructions, dates or other information. It can harm readers and reduce confidence in the organisation.",
+      "Errors may lead to reprinting, wasted materials, delays and reputational or legal consequences. Unauthorised images or inaccurate claims can also create rights and compliance issues.",
+      "Use descriptive filenames, version tracking, proofing, approval records and controlled final-output folders. Escalate errors and confirm corrections before releasing a replacement."
+    ],
+    "example": "Example: an outdated admission deadline in a leaflet could mislead applicants and require a corrected publication.",
+    "qa": [
+      [
+        "What is version control in publishing?",
+        "Tracking changes and distinguishing approved files from drafts."
+      ],
+      [
+        "Give one consequence of wrong-version publication.",
+        "Rework, inaccurate information, loss of trust or legal risk."
+      ]
+    ]
+  },
+  "55": {
+    "title": "Need for publication and selection of media",
+    "points": [
+      "Publishing communicates approved information to a target audience, preserves records and supports education, marketing or public awareness.",
+      "Print media includes books, posters, brochures and reports. Digital media includes websites, downloadable PDFs, email and social posts; multimedia can include audio or video.",
+      "Choose media according to audience access, purpose, language, accessibility, distribution needs, cost and update frequency. Protect private material and obtain approval before release."
+    ],
+    "example": "Example: distribute a printed admission pamphlet locally and an accessible PDF through an approved official channel.",
+    "qa": [
+      [
+        "Name two types of print media.",
+        "Brochures and posters."
+      ],
+      [
+        "Why choose media based on audience?",
+        "To ensure the intended people can access and understand the information."
+      ]
+    ]
+  },
+  "56": {
+    "title": "Publishing methods and requester requirements",
+    "points": [
+      "Print publication produces physical materials; digital publishing distributes files or webpages; social or email publication uses appropriate electronic channels. Different methods need different layout and delivery settings.",
+      "Gather the requester's purpose, audience, content, language, page size, required output, design standards, deadline and approval authority. Ask for approved logos, images and text.",
+      "Record requirements, identify gaps, confirm revisions, prepare a proof and obtain approval before final delivery. Preserve editable files and the approved final output separately."
+    ],
+    "example": "Example: clarify a bilingual A3 poster's exact wording, print dimensions and approval contact before design begins.",
+    "qa": [
+      [
+        "What is a publication specification?",
+        "A documented requirement for content, design or production output."
+      ],
+      [
+        "Why confirm the approval authority?",
+        "To ensure the correct person authorises final publication."
+      ]
+    ]
+  },
+  "57": {
+    "title": "Multilingual publishing tools and binding",
+    "points": [
+      "Unicode provides a standard representation for characters across languages; choose fonts supporting the script and check shaping, spelling and line breaks. Translation memory can reuse previously reviewed translations.",
+      "Text editors, MS Office, Adobe tools, PDF creation, email and WordPress support preparation and delivery. Use authorised file transfer, preferably secure options where supported; review translated content with a competent reader.",
+      "Binding assembles and secures pages into a usable publication. The method depends on page count, durability, opening behaviour, materials and production requirements."
+    ],
+    "example": "Example: prepare a Marathi-English booklet with compatible Unicode fonts and a binding suitable for its thickness.",
+    "qa": [
+      [
+        "Why use Unicode for multilingual text?",
+        "To represent characters consistently across compatible systems."
+      ],
+      [
+        "What is binding?",
+        "Securing pages together, typically within a cover."
+      ]
+    ]
+  },
+  "58": {
+    "title": "Binding types and processes",
+    "points": [
+      "Sewn binding joins folded sections with thread and can provide durable construction. Perfect/glued binding attaches pages at the spine with adhesive; PUR is a type of adhesive used in suitable binding workflows.",
+      "Lay-flat binding is designed for easier flat opening. Spiral uses a continuous coil through punched holes; Wire-O uses formed wire loops. Saddle stitching uses staples through the centre fold of folded sheets.",
+      "Typical workflow includes arranging and checking pages, preparing folds or spine, securing pages, adding cover and trimming or finishing as required. Select the method by thickness, intended use, durability and production specifications."
+    ],
+    "example": "Example: saddle stitch a thin booklet, consider spiral/Wire-O for a frequently opened training manual, and choose a suitable glued or sewn binding for a thicker publication.",
+    "qa": [
+      [
+        "What is saddle stitching?",
+        "Stapling folded sheets through their centre fold."
+      ],
+      [
+        "Which binding uses a continuous coil through punched holes?",
+        "Spiral binding."
+      ]
+    ]
+  }
+});
+const DTPO_NOTES_WORKSPACE = 'bharat-ratna-dr.-babasaheb-ambedkar-government-iti-mumbai-01-desktop-publishing-operator-dtpo--10-08-2026-to-31-05-2027';
 
-    const m=item.materials || {pdfLink:"",youtubeLink:"",updatedDate:null};
-    let materialsHtml="";
-    if(isStudent){
-      materialsHtml=`<div class="plan-materials"><h4>📎 Teaching Materials</h4>
-        ${m.pdfLink?`<p>📄 <a href="${m.pdfLink}" target="_blank" rel="noopener">Open Notes PDF</a></p>`:""}
-        ${m.youtubeLink?`<p>▶️ <a href="${m.youtubeLink}" target="_blank" rel="noopener">Watch on YouTube</a></p>`:""}
-        ${(!m.pdfLink&&!m.youtubeLink)?`<p class="muted">Not uploaded by your instructor yet.</p>`:""}</div>`;
-    }else{
-      const fullDoc=RecordFormats.render(type==="practical"?"demo":"lesson",Number(no));
+const PlanViewer = {
+  current:null,
+  find(type,no){const list=type==='practical'?DATA.practicals:type==='theory'?DATA.theory:[];return list.find(x=>x.no===no)||list.find(x=>String(x.no)===String(no));},
+  safeMaterialUrl(value,youtube=false){
+    const text=String(value??'').trim();if(!text)return '';
+    try{const url=new URL(text);if(url.protocol!=='https:'||url.username||url.password)return '';if(youtube&&(url.port||!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com','www.youtube-nocookie.com'].includes(url.hostname)))return '';return url.href;}catch{return '';}
+  },
+  readCurrent(edit=false){
+    const c=this.current;if(!c||(edit&&SESSION?.role!=='instructor'))return null;
+    const item=this.find(c.type,c.no);
+    if(SESSION?.role!==c.role||c.context.uid!==(window.V15Sync?.fb?.user?.uid??null)||c.context.workspace!==(window.V15Sync?.workspaceId??null)||c.context.institute!==window.V15Sync?.INSTITUTE_ID||c.context.db!==window.V15Sync?.fb?.db){this.close();alert('The account or workspace changed. Reopen the plan before continuing.');return null;}
+    if(!syllabusContextCurrent(c.context)||!item||syllabusRecordVersion(item)!==c.version){if(!edit)this.close();alert(edit?'The topic changed. Your draft is retained; copy it before reopening the latest plan.':'The syllabus changed. Reopen the plan before continuing.');return null;}
+    return item;
+  },
+  node(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text??'');if(className)node.className=className;return node;},
+  button(label,action,className='btn ghost small'){const b=this.node('button',label,className);b.type='button';b.addEventListener('click',action);return b;},
+  open(type,no){
+    const item=this.find(type,no);if(!item||!['admin','principal','instructor','staff','student'].includes(SESSION?.role)){this.close();return;}
+    this.current={type,no:item.no,role:SESSION.role,context:syllabusContext(),version:syllabusRecordVersion(item)};
+    const isStudent=SESSION.role==='student',m=item.materials||{},body=document.getElementById('planModalBody');body.replaceChildren();
+    document.getElementById('planModalTitle').textContent=isStudent?`${type==='practical'?'Practical':'Theory'} ${item.no}: ${item.title}`:`${type==='practical'?'Demonstration':'Lesson'} Plan No. ${item.no}`;
+    if(!isStudent){
       const pm=item.planMeta||{};
-      const statusHtml=pm.status?`<div class="callout" style="margin-bottom:10px"><b>Plan status:</b> ${RecordFormats.esc(String(pm.status).replace(/-/g,' ').toUpperCase())}${pm.approvedBy?` · Approved by ${RecordFormats.esc(pm.approvedBy)}`:''}${pm.version?` · Version ${pm.version}`:''}</div>`:'';
-      materialsHtml=`${statusHtml}
-        <div class="plan-preview-toolbar">
-          <button class="btn secondary small" onclick="RecordFormats.print('${type==="practical"?"demo":"lesson"}',${Number(no)})">🖨️ Print / Save PDF</button>
-          ${SESSION.role==="instructor"?`<button class="btn primary small" onclick="InstructorAI.openPlanDraft('${type}',${Number(no)})">✨ AI Draft Plan</button><button class="btn ghost small" onclick="PlanViewer.editPlan()">✏️ Edit Text Sections</button>`:""}
-        </div>
-        <div class="plan-document-wrap"><style>${RecordFormats.css(false)}</style>${fullDoc}</div>
-        ${SESSION.role==="instructor"?`<div class="plan-materials"><h4>📎 Teaching Materials (for students)</h4>
-          <div class="field"><label>Notes PDF link</label><input type="text" id="planPdfLink" value="${m.pdfLink||''}" placeholder="Paste Drive/other link to your notes PDF"></div>
-          <div class="field"><label>YouTube video link</label><input type="text" id="planYoutubeLink" value="${m.youtubeLink||''}" placeholder="https://youtube.com/watch?v=..."></div>
-          <button class="btn primary small" onclick="PlanViewer.saveMaterials()">Save Materials</button>${m.updatedDate?`<p class="muted">Last updated ${m.updatedDate}</p>`:""}</div>`:""}`;
+      if(pm.status){const status=this.node('div',`Plan status: ${String(item.planReviewRequired?'review-required':pm.status).replace(/-/g,' ').toUpperCase()}${pm.approvedBy?' · Approved by '+pm.approvedBy:''}${pm.version?' · Version '+pm.version:''}`,'callout');status.style.marginBottom='10px';body.append(status);}
+      const toolbar=this.node('div',undefined,'plan-preview-toolbar');
+      toolbar.append(this.button('Print / Save PDF',()=>{if(this.readCurrent())RecordFormats.print(type==='practical'?'demo':'lesson',item.no);},'btn secondary small'));
+      if(SESSION.role==='instructor')toolbar.append(this.button('AI Draft Plan',()=>{if(this.readCurrent(true))InstructorAI.openPlanDraft(type,item.no);},'btn primary small'),this.button('Edit Text Sections',()=>this.editPlan()));
+      body.append(toolbar);
+      const preview=this.node('div',undefined,'plan-document-wrap'),style=this.node('style',RecordFormats.css(false));preview.append(style);
+      const documentBody=this.node('div');try{documentBody.innerHTML=RecordFormats.render(type==='practical'?'demo':'lesson',item.no);}catch{documentBody.textContent='This plan could not be displayed. Review its imported fields before use.';}preview.append(documentBody);body.append(preview);
     }
-    document.getElementById("planModalBody").innerHTML=materialsHtml;
-    document.getElementById("planModal").style.display="flex";
-    const card=document.querySelector("#planModal .modal-card"); if(card){card.scrollTop=0;}
+    if(isStudent||SESSION.role==='instructor'){
+      const materials=this.node('div',undefined,'plan-materials');materials.append(this.node('h4',isStudent?'Teaching Materials':'Teaching Materials (for students)'));
+      // These short notes apply only to the real DTPO batch, not synthetic or other-trade workspaces.
+      const shortNote=type==='practical'&&window.V15Sync?.workspaceId===DTPO_NOTES_WORKSPACE&&Object.prototype.hasOwnProperty.call(DTPO_NIMI_SHORT_NOTES_2022,String(item.no))?DTPO_NIMI_SHORT_NOTES_2022[String(item.no)]:null;
+      if(shortNote){
+        const section=this.node('div',undefined,'callout');
+        const guide=DTPO_NIMI_EXPANDED_GUIDES_2022[String(item.no)];
+        section.append(this.node('h4','Practical study notes'),this.node('h5','Aim and key concepts'),this.node('p',shortNote.text));
+        if(guide){
+          const toolGroups=[[5,'Windows PC and instructor-approved installation media or peripherals as applicable'],[8,'Windows PC and the applicable Windows accessory'],[9,'Windows PC and instructor-approved typing tutor'],[25,'Microsoft Word and Windows PC'],[30,'Microsoft Excel and a sample workbook'],[36,'Microsoft PowerPoint and sample presentation'],[48,'Windows PC, approved network or internet services and required peripherals'],[54,'Windows PC, printer/scanner and suitable sample media'],[62,'Adobe InDesign and sample document'],[69,'Adobe Illustrator and sample artwork'],[83,'Adobe Photoshop and sample images'],[93,'CorelDRAW and sample drawing'],[100,'Authorised training cloud/hosting environment or instructor-supervised local server'],[119,'PC, appropriate DTP software, sample publication and instructor-supplied requirements']];
+          section.append(this.node('h5','Requirements'),this.node('p',toolGroups.find(([max])=>Number(item.no)<=max)?.[1]||'Instructor-specified training resources'));
+          section.append(this.node('h5','Practice procedure'));
+          const steps=this.node('ol');for(const step of guide.steps)steps.append(this.node('li',step));section.append(steps);
+          section.append(this.node('h5','Expected practical output'),this.node('p',guide.output));
+          section.append(this.node('h5','Viva / self-check'),this.node('p',guide.viva));
+        }
+        section.append(this.node('p','Reference: NIMI DTPO Trade Practical (NSQF Level 3, Revised 2022), Exercise '+shortNote.exercise+', printed page '+shortNote.pages+'.','muted'));
+        section.append(this.node('p','Supplementary study guide and revision question. Follow the full exercise and instructor guidance; software versions and menu locations may differ.','muted'));
+        materials.append(section);
+      }
+      const theoryGuide=type==='theory'&&window.V15Sync?.workspaceId===DTPO_NOTES_WORKSPACE&&Object.prototype.hasOwnProperty.call(DTPO_THEORY_STUDY_GUIDES_2022,String(item.no))?DTPO_THEORY_STUDY_GUIDES_2022[String(item.no)]:null;
+      if(theoryGuide){
+        const section=this.node('div',undefined,'callout');
+        section.append(this.node('h4','Theory study notes — '+theoryGuide.title),this.node('h5','Concepts and explanation'));
+        const points=this.node('ul');for(const point of theoryGuide.points)points.append(this.node('li',point));section.append(points);
+        section.append(this.node('h5','Practical application'),this.node('p',theoryGuide.example));
+        section.append(this.node('h5','Revision questions and answers'));
+        for(const [question,answer] of theoryGuide.qa){
+          const details=this.node('details');details.style.marginBottom='8px';details.append(this.node('summary',question),this.node('p',answer));section.append(details);
+        }
+        const theoryNo=Number(item.no);
+        const syllabusPage=theoryNo<=13?'xi–xii':theoryNo<=15?'xi–xii':theoryNo<=25?'xiii':theoryNo<=29?'xiii–xiv':theoryNo<=39?'xiv–xv':theoryNo<=45?'xv–xvi':theoryNo<=53?'xvi':theoryNo===54?'xvi–xvii':'xvii';
+        section.append(this.node('p','Reference: NIMI DTPO Trade Practical (Revised 2022), Professional Knowledge syllabus, printed page '+syllabusPage+'; existing DTPO lesson plan sequence. Original supplementary explanations, not extracts from the separate Trade Theory textbook.','muted'));
+        materials.append(section);
+      }
+      if(isStudent){
+        let count=(shortNote||theoryGuide)?1:0;
+        for(const [key,label,youtube] of [['pdfLink','Open Notes PDF',false],['youtubeLink','Watch on YouTube',true]]){const href=this.safeMaterialUrl(m[key],youtube);if(href){const p=this.node('p'),a=this.node('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);materials.append(p);count++;}}
+        if(!count)materials.append(this.node('p','No valid teaching-material links are available yet.','muted'));
+      }else{
+        for(const [id,label,value,placeholder] of [['planPdfLink','Notes PDF link',m.pdfLink,'https://… notes PDF'],['planYoutubeLink','YouTube video link',m.youtubeLink,'https://youtube.com/watch?v=…']]){const field=this.node('div',undefined,'field'),l=this.node('label',label),input=this.node('input');l.htmlFor=id;input.id=id;input.type='url';input.value=String(value??'');input.placeholder=placeholder;field.append(l,input);materials.append(field);}
+        materials.append(this.node('p','Use absolute HTTPS links without embedded login credentials. Video links must use YouTube or youtu.be.','muted'));
+        const status=this.node('p');status.id='planMaterialsStatus';status.setAttribute('role','status');materials.append(status,this.button('Save Materials',()=>this.saveMaterials(),'btn primary small'));
+        if(m.updatedDate)materials.append(this.node('p','Last updated '+m.updatedDate,'muted'));
+      }
+      body.append(materials);
+    }
+    document.getElementById('planModal').style.display='flex';const card=document.querySelector('#planModal .modal-card');if(card)card.scrollTop=0;
   },
   editPlan(){
-    const {type,no}=this.current;
-    const list=type==="practical"?DATA.practicals:DATA.theory;
-    const item=list.find(x=>Number(x.no)===Number(no)); if(!item)return;
-    const official=RecordFormats.record(type==="practical"?"demo":"lesson",no);
-    const existing=item.plan||{};
-    const seed=type==="practical"?{
-      objective:official.objectives||[], tools:official.tools||[], questions:official.questions||[], nextDemo:official.next||""
-    }:{
-      objective:official.objectives||[], materials:official.materials||[], review:official.review||"", motivation:official.motivation||"", questions:official.questions||[], summary:official.summary||"", assignment:official.assignment||"", nextLesson:official.next||""
-    };
-    const fields=PLAN_FIELDS[type];
-    const formHtml=fields.map(([key,label,isArray])=>{
-      const val=(key in existing)?existing[key]:seed[key];
-      const textVal=isArray?(val||[]).join("\n"):(val||"");
-      return `<div class="field"><label>${label}${isArray?' <span class="muted">(one per line)</span>':''}</label><textarea id="planField_${key}" rows="${isArray?4:3}">${RecordFormats.esc(textVal)}</textarea></div>`;
-    }).join("");
-    document.getElementById("planModalBody").innerHTML=`<p class="muted">Edit the text sections below. The official procedure/teaching table, plan header, dates and signature area remain part of the full document.</p>${formHtml}<div class="field-row" style="justify-content:flex-end"><button class="btn ghost" onclick="PlanViewer.open('${type}',${no})">Cancel</button><button class="btn primary" onclick="PlanViewer.savePlan()">Save & View Full Plan</button></div>`;
+    const item=this.readCurrent(true);if(!item)return;
+    const {type,no}=this.current,official=RecordFormats.record(type==='practical'?'demo':'lesson',no),existing=item.plan||{};
+    const seed=type==='practical'?{objective:official.objectives,tools:official.tools,questions:official.questions,nextDemo:official.next}:{objective:official.objectives,materials:official.materials,review:official.review,motivation:official.motivation,questions:official.questions,summary:official.summary,assignment:official.assignment,nextLesson:official.next};
+    const body=document.getElementById('planModalBody');body.replaceChildren(this.node('p','Edit the text sections below. The official procedure/teaching table, plan header, dates and signature area remain part of the full document.','muted'));
+    for(const [key,label,isArray] of PLAN_FIELDS[type]){const val=Object.prototype.hasOwnProperty.call(existing,key)?existing[key]:seed[key],field=this.node('div',undefined,'field'),l=this.node('label',label+(isArray?' (one per line)':'')),input=this.node('textarea');input.id='planField_'+key;l.htmlFor=input.id;input.rows=isArray?4:3;input.value=Array.isArray(val)?val.map(x=>String(x??'')).join('\n'):typeof val==='string'||typeof val==='number'?String(val):'';field.append(l,input);body.append(field);}
+    const actions=this.node('div',undefined,'field-row');actions.style.justifyContent='flex-end';actions.append(this.button('Cancel',()=>{if(this.readCurrent(true))this.open(type,no);},'btn ghost'),this.button('Save & View Full Plan',()=>this.savePlan(),'btn primary'));body.append(actions);
   },
   savePlan(){
-    const {type,no}=this.current; const list=type==="practical"?DATA.practicals:DATA.theory; const item=list.find(x=>Number(x.no)===Number(no)); if(!item)return;
-    const newPlan={}; PLAN_FIELDS[type].forEach(([key,label,isArray])=>{const raw=document.getElementById("planField_"+key).value; newPlan[key]=isArray?raw.split("\n").map(s=>s.trim()).filter(Boolean):raw.trim();});
-    item.plan={...(item.plan||{}),...newPlan};
-    item.planMeta={...(item.planMeta||{}),status:"instructor-edited",editedAt:new Date().toISOString(),editedBy:SESSION?.name||"Instructor",version:Number(item.planMeta?.version||0)+1};
-    saveData(); alert("Plan saved. Review it before final use."); this.open(type,no);
+    const item=this.readCurrent(true);if(!item)return;const {type,no}=this.current,newPlan={};
+    for(const [key,label,isArray] of PLAN_FIELDS[type]){const input=document.getElementById('planField_'+key);if(!input)return;const raw=input.value;newPlan[key]=isArray?raw.split('\n').map(s=>s.trim()).filter(Boolean):raw.trim();}
+    if(window.__ITI_V15){if(!window.V15Sync?.saveReviewedTeachingPlan){alert('Secure plan saving is unavailable. Reload; your editor text is retained.');return;}return V15Sync.saveReviewedTeachingPlan({type,no,plan:newPlan,mode:'patch',status:'instructor-edited',editor:this.current});}
+    item.plan={...(item.plan||{}),...newPlan};delete item.planReviewRequired;const version=Number(item.planMeta?.version);item.planMeta={...(item.planMeta||{}),status:'instructor-edited',editedAt:new Date().toISOString(),editedBy:SESSION?.name||'Instructor',version:Number.isSafeInteger(version)&&version>=0&&version<Number.MAX_SAFE_INTEGER?version+1:1};
+    saveData();alert('Plan saved. Review it before final use.');this.open(type,no);
   },
-  close(){document.getElementById("planModal").style.display="none";},
+  close(){this.current=null;document.getElementById('planModal').style.display='none';document.getElementById('planModalBody').replaceChildren();},
   saveMaterials(){
-    const {type,no}=this.current; const list=type==="practical"?DATA.practicals:DATA.theory; const item=list.find(x=>Number(x.no)===Number(no)); if(!item)return;
-    item.materials={pdfLink:document.getElementById("planPdfLink").value.trim(),youtubeLink:document.getElementById("planYoutubeLink").value.trim(),updatedDate:todayISO()}; saveData(); alert("Materials saved."); this.open(type,no);
+    const item=this.readCurrent(true);if(!item)return;const pdf=document.getElementById('planPdfLink'),video=document.getElementById('planYoutubeLink');if(!pdf||!video)return;
+    const pdfText=pdf.value.trim(),videoText=video.value.trim(),pdfLink=this.safeMaterialUrl(pdfText),youtubeLink=this.safeMaterialUrl(videoText,true);
+    if((pdfText&&!pdfLink)||(videoText&&!youtubeLink)){document.getElementById('planMaterialsStatus').textContent='Enter valid absolute HTTPS links. Video links must use YouTube; embedded login credentials are not allowed.';return;}
+    const {type,no}=this.current;item.materials={pdfLink,youtubeLink,updatedDate:todayISO()};saveData();alert('Materials saved.');this.open(type,no);
   }
 };
 
@@ -2217,7 +5220,77 @@ let _chartSyllabus=null, _chartAttendance=null;
 
 /* ===================== DASHBOARD ===================== */
 const Dashboard = {
+  escape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));},
+  validTrainingDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;},
+  trainingToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());},
+  topicTiming(type,item){
+    const valid=Dashboard.validTrainingDate,meta=DATA.meta||{},plan=meta.trainingPlan;
+    const start=valid(item.plannedDate)?item.plannedDate:null;
+    // An allocated finish is authoritative only if the complete topic fits in the saved plan.
+    if(meta.scheduleMode!=='official'&&meta.scheduleMode!=='generated'&&Array.isArray(plan?.dayPlan)){
+      const key=type==='practical'?'practicalItems':'theoryItems',parts=plan.dayPlan.filter(r=>valid(r.date)&&!r.holiday).flatMap(r=>(r[key]||[]).filter(x=>String(x.seq)===String(item.no)).map(x=>({date:r.date,hours:Number(x.hours)}))).sort((a,b)=>a.date.localeCompare(b.date));
+      if(parts.length&&(!start||start===parts[0].date)){
+        const allocated=parts.reduce((sum,x)=>sum+(Number.isFinite(x.hours)?x.hours:0),0),hours=Number(item.hours);
+        return {start:parts[0].date,finish:Number.isFinite(hours)&&hours>0&&allocated+0.001>=hours?parts.at(-1).date:null};
+      }
+      return {start,finish:null};
+    }
+    if(meta.scheduleMode==='generated'&&typeof Schedule!=='undefined'&&start){
+      const capacity=Number(meta.hoursPerWorkingDay),days=type==='practical'&&capacity>0?Math.ceil(Number(item.hours)/capacity):Number(meta.theoryDaysPerTopic);
+      const dates=Schedule.workingDaysFrom(start,days);return {start,finish:dates.length===days?dates.at(-1):null};
+    }
+    if(typeof Schedule!=='undefined'&&typeof SEED_SPLITUP!=='undefined'&&Schedule.hasOfficialCalendar()){
+      let active=null;const dates=[];for(const row of SEED_SPLITUP){const no=row[type==='practical'?1:2];if(no!=null)active=no;if(!row[3]&&String(active)===String(item.no)&&valid(row[0]))dates.push(row[0]);}
+      if(dates.length&&(!start||start===dates[0]))return {start:dates[0],finish:dates.at(-1)};
+    }
+    // A start date alone does not prove when a multi-day topic should finish.
+    return {start,finish:valid(item.plannedEndDate)&&(!start||item.plannedEndDate>=start)?item.plannedEndDate:null};
+  },
+  topicState(type,item,day=Dashboard.trainingToday()){
+    const timing=Dashboard.topicTiming(type,item);
+    if(item.status==='completed')return {...timing,code:'complete',label:'Done '+(item.doneDate||'')};
+    if(!timing.finish)return {...timing,code:'unplanned',label:timing.start?'Finish not scheduled':'Not scheduled'};
+    if(timing.finish<day)return {...timing,code:'overdue',label:'Overdue'};
+    return {...timing,code:'pending',label:timing.finish===day?'Due today':'Upcoming'};
+  },
+  progressSummary(type,day=Dashboard.trainingToday()){
+    const records=Dashboard.pendingTopics(type==='practical'?DATA.practicals:DATA.theory),all=type==='practical'?DATA.practicals:DATA.theory;
+    const expected=all.filter(x=>{const d=Dashboard.topicTiming(type,x).finish;return d&&d<=day;});
+    const overdue=records.filter(x=>Dashboard.topicState(type,x,day).code==='overdue');
+    const unknown=all.filter(x=>!Dashboard.topicTiming(type,x).finish).length,done=all.filter(x=>x.status==='completed').length;
+    return {expected:expected.length,completed:done,total:all.length,overdue,unknown,lastExpected:Dashboard.pendingTopics(expected.map(x=>({...x,status:'pending'}))).at(-1),notStarted:done===0&&overdue.length>0};
+  },
+  renderTrainingProgress(){
+    let host=document.getElementById('trainingProgress');const roadmap=document.getElementById('dashRoadmap');
+    if(!host&&roadmap){host=document.createElement('div');host.id='trainingProgress';roadmap.before(host);}
+    if(!host)return;host.hidden=SESSION?.role!=='instructor';if(host.hidden){host.replaceChildren();return;}
+    const e=Dashboard.escape,day=Dashboard.trainingToday();
+    host.innerHTML=`<p class="muted">Plan compared with teaching marked complete · ${e(day)} (India). Saving an AI plan does not mark teaching complete.</p><div class="training-progress-grid">${['practical','theory'].map(type=>{
+      const p=Dashboard.progressSummary(type,day),behind=p.overdue.length>0,state=behind?'overdue':p.unknown===p.total?'unplanned':'complete';
+      const label=behind?(p.notStarted?'Not started — behind plan':'Behind plan'):p.unknown===p.total?'Schedule needs review':p.unknown?'No known overdue topics':'On track';
+      return `<article class="training-progress-card training-${state}"><h4>${type==='practical'?'Practicals':'Theory'} <span class="training-status training-${state}">${label}</span></h4><p><b>${p.expected}</b> topics planned to finish by today · <b>${p.completed} / ${p.total}</b> marked complete</p><p>Expected position: ${p.lastExpected?e(p.lastExpected.no)+'. '+e(p.lastExpected.title):'No scheduled finish yet'}</p><p><b>${p.overdue.length}</b> overdue incomplete${p.overdue[0]?' · Next action: '+e(p.overdue[0].no)+'. '+e(p.overdue[0].title):''}</p>${p.unknown?`<p class="muted">${p.unknown} topic(s) have no confirmed finish date. Review year planning.</p>`:''}</article>`;
+    }).join('')}</div>`;
+  },
+  renderIdentity(){
+    const profile=RecordFormats.profile();
+    const brand=document.getElementById('brandSub'),hero=document.getElementById('heroSub');
+    if(brand)brand.textContent=profile.institute;
+    if(hero)hero.textContent=`${profile.trade} — ${profile.batch} · ${profile.institute} · ${SESSION?.name||'Signed-in account'}`;
+    const card=document.querySelector('.instructor-profile-dashboard');
+    if(card&&typeof window!=='undefined'&&window.__ITI_V15){
+      card.hidden=SESSION?.role!=='instructor';
+      const name=card.querySelector('h3'),detail=card.querySelector('p'),avatar=card.querySelector('.profile-avatar');
+      if(name)name.textContent=profile.name;
+      if(detail)detail.textContent=`${profile.designation} — ${profile.trade} • ${profile.institute}`;
+      if(avatar)avatar.textContent=profile.name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+    }
+  },
+  pendingTopics(records){
+    const rank=item=>{const seq=Number(item.sequence),no=Number(item.no);return Number.isFinite(seq)&&seq>0?seq:Number.isFinite(no)&&no>0?no:Number.MAX_SAFE_INTEGER;};
+    return records.filter(item=>item.status!=="completed").sort((a,b)=>rank(a)-rank(b)||String(a.no??'').localeCompare(String(b.no??''),undefined,{numeric:true}));
+  },
   render(){
+    Dashboard.renderIdentity();
     const isPrincipal = SESSION?.role === "principal";
     const principalPanel = document.getElementById("principalDashboard");
     if(principalPanel) principalPanel.style.display = isPrincipal ? "block" : "none";
@@ -2236,7 +5309,7 @@ const Dashboard = {
       // Principal should not see the instructor's operational dashboard widgets.
       ["dashCards","chartSyllabus","chartAttendance","dashLatestNotice","dashRoadmap","pendingSigList","syllabusBarWrap"].forEach(id=>{ const el=document.getElementById(id); if(el) { const holder=el.closest('.card')||el; holder.style.display='none'; }});
       document.getElementById("heroGreeting").textContent = "Principal Dashboard";
-      document.getElementById("heroSub").textContent = `${DATA.meta.institute} · ${instructors.length} instructor account${instructors.length===1?'':'s'}`;
+      document.getElementById("heroSub").textContent = `${RecordFormats.profile().institute} · ${instructors.length} instructor account${instructors.length===1?'':'s'}`;
       return;
     }
     ["dashCards","chartSyllabus","chartAttendance","dashLatestNotice","dashRoadmap","pendingSigList","syllabusBarWrap"].forEach(id=>{ const el=document.getElementById(id); if(el) { const holder=el.closest('.card')||el; holder.style.display=''; }});
@@ -2283,20 +5356,22 @@ const Dashboard = {
 
     const latest = DATA.notices[0];
     document.getElementById("dashLatestNotice").innerHTML = latest
-      ? `<div class="notice"><span class="date">${latest.date}</span><h4>${latest.title}</h4><p>${latest.body||""}</p></div>`
+      ? `<div class="notice"><span class="date">${Dashboard.escape(latest.date||"Date not recorded")}</span><h4>${Dashboard.escape(latest.title||"Untitled notice")}</h4><p>${Dashboard.escape(latest.body||"")}</p></div>`
       : `<p class="muted">No notices posted yet.</p>`;
 
-    const nextPracs = DATA.practicals.filter(p=>p.status!=="completed").slice(0,3);
-    const nextTheory = DATA.theory.filter(t=>t.status!=="completed").slice(0,3);
-    const dateTag = d => d? ` <span class="muted">(planned ${d})</span>` : ` <span class="muted">(no planned date set)</span>`;
+    Dashboard.renderTrainingProgress();
+    const nextPracs = Dashboard.pendingTopics(DATA.practicals).slice(0,3);
+    const nextTheory = Dashboard.pendingTopics(DATA.theory).slice(0,3);
+    const roadmapText=Dashboard.escape;
+    const dateTag = d => d? ` <span class="muted">(planned ${roadmapText(d)})</span>` : ` <span class="muted">(no planned date set)</span>`;
     document.getElementById("dashRoadmap").innerHTML = `
       <p class="stat-label" style="margin-bottom:4px">Next Practicals</p>
       <ul style="margin:0 0 12px;padding-left:18px;font-size:.9em">
-        ${nextPracs.map(p=>`<li>Demo ${p.no}: ${p.title}${dateTag(p.plannedDate)}</li>`).join("") || '<li class="muted">All practicals complete!</li>'}
+        ${nextPracs.map(p=>`<li>Demo ${roadmapText(p.no)}: ${roadmapText(p.title)}${dateTag(p.plannedDate)}</li>`).join("") || '<li class="muted">All practicals complete!</li>'}
       </ul>
       <p class="stat-label" style="margin-bottom:4px">Next Theory Topics</p>
       <ul style="margin:0;padding-left:18px;font-size:.9em">
-        ${nextTheory.map(t=>`<li>Lesson ${t.no}: ${t.title}${dateTag(t.plannedDate)}</li>`).join("") || '<li class="muted">All theory complete!</li>'}
+        ${nextTheory.map(t=>`<li>Lesson ${roadmapText(t.no)}: ${roadmapText(t.title)}${dateTag(t.plannedDate)}</li>`).join("") || '<li class="muted">All theory complete!</li>'}
       </ul>
     `;
 
@@ -2306,11 +5381,11 @@ const Dashboard = {
       : `<p class="muted">Nothing pending. Registers you generate from Reports will appear here until marked signed.</p>`;
 
     const bar = document.createElement("div");
-    const nextPrac = DATA.practicals.find(p=>p.status!=="completed");
+    const nextPrac = nextPracs[0];
     bar.innerHTML = `<div style="background:#e2e6ea;border-radius:8px;height:22px;overflow:hidden">
       <div style="background:var(--brass);height:100%;width:${pct}%"></div></div>
       <p class="muted" style="margin-top:6px">${combinedDone} of ${combinedTotal||'0'} items (practical + theory) marked complete.
-      ${nextPrac? 'Next practical: Demo '+nextPrac.no : ''}</p>`;
+      ${nextPrac? 'Next practical: Demo '+roadmapText(nextPrac.no) : ''}</p>`;
     document.getElementById("syllabusBarWrap").innerHTML="";
     document.getElementById("syllabusBarWrap").appendChild(bar);
   },
@@ -2378,15 +5453,26 @@ const Trainees = {
     const guardianName = document.getElementById("mGuardian").value.trim();
     const guardianPhone = document.getElementById("mGuardianPhone").value.trim();
     if(!roll || !name){ alert("Roll No. and Name are required."); return; }
-    if(DATA.trainees.some(t=>t.roll===roll)){ alert("A trainee with this Roll No. already exists."); return; }
-    const pin = generatePin();
-    DATA.trainees.push({id:uid(), roll, name, prn, prnStatus: prn? "Allotted":"Pending", category, phone, guardianName, guardianPhone, pin});
+    const existingRoll=String(roll).toLowerCase();
+    if(DATA.trainees.some(t=>String(t.roll||"").trim().toLowerCase()===existingRoll)){
+      alert("A trainee with this Roll No. already exists.");return;
+    }
+    if(prn&&DATA.trainees.some(t=>String(t.prn||t.applicationId||"").trim().toLowerCase()===prn.toLowerCase())){
+      alert("A trainee with this PRN / Application ID already exists.");return;
+    }
+    const modern=!!window.__ITI_V15;
+    const trainee={id:uid(), roll, name, prn, prnStatus: prn? "Allotted":"Pending", category, phone, guardianName, guardianPhone};
+    if(modern)trainee.accountStatus="not-linked";
+    else trainee.pin=generatePin();
+    DATA.trainees.push(trainee);
     saveData();
     Trainees.closeForm();
     Trainees.render(); Evaluation.populateSelects(); Reports.populateSelects(); Leave.populateSelects();
-    alert(`Trainee added. Their login PIN is ${pin} — share this with them along with their Roll No.`);
+    if(modern)alert("Trainee record added. Student login is not created automatically; use the institute account activation process.");
+    else alert(`Trainee added. Their login PIN is ${trainee.pin} — share this with them along with their Roll No.`);
   },
   loadSample(){
+    if(window.__ITI_V15){alert("Sample trainees are disabled in the live institute workspace.");return;}
     if(DATA.trainees.length && !confirm("This adds 5 sample trainees to your current list (for testing). Continue?")) return;
     const sample = [
       ["01","Rahul Jadhav","","OPEN"],
@@ -2404,16 +5490,21 @@ const Trainees = {
     alert("5 sample trainees added, each with a random PIN (check the Trainees table). Remove them later with 'Clear all trainees' once your real list is ready.");
   },
   clearAll(){
+    if(window.__ITI_V15){alert("Clear all is disabled in the institute workspace to protect attendance, marks and trainee identity links.");return;}
     if(!confirm("Remove ALL trainees? This does not affect attendance/marks already saved against them, but they'll disappear from lists. Use this to clear sample data before entering your real roster.")) return;
     DATA.trainees = [];
     saveData(); Trainees.render(); Evaluation.populateSelects(); Reports.populateSelects();
   },
   remove(id){
+    // V15 attendance, marks, leave and Firebase memberships reference the stable
+    // trainee ID. Do not cascade-delete or orphan them through the legacy client.
+    if(window.__ITI_V15){alert("Permanent trainee deletion is disabled in the secure workspace. Preserve the record and use a reviewed Institute Admin archive process.");return;}
     if(!confirm("Remove this trainee?")) return;
     DATA.trainees = DATA.trainees.filter(t=>t.id!==id);
     saveData(); Trainees.render(); Evaluation.populateSelects(); Reports.populateSelects();
   },
   resetPin(id){
+    if(window.__ITI_V15){alert("Legacy trainee PIN reset is disabled. Use the institute account recovery process.");return;}
     const t = DATA.trainees.find(x=>x.id===id);
     if(!t) return;
     if(!confirm(`Generate a new PIN for ${t.name}? Their old PIN will stop working.`)) return;
@@ -2438,18 +5529,48 @@ const Trainees = {
     return (sum/count).toFixed(1)+"/35";
   },
   render(){
-    document.getElementById("traineeTableBody").innerHTML = DATA.trainees.map(t=>`
-      <tr>
-        <td>${t.roll}</td><td><div class="name-cell">${avatarChip(t.name)}<span>${t.name}</span></div></td>
-        <td>${t.prn || `<span class="badge pending">Pending</span>`}</td>
-        <td>${t.category}</td>
-        <td>${Trainees.attendancePct(t.id)}</td>
-        <td>${Trainees.practicalAvg(t.id)}</td>
-        <td>${SESSION.role==="instructor"? `<code>${t.pin}</code> <button class="btn ghost small" onclick="Trainees.resetPin('${t.id}')">Reset</button>`:""}</td>
-        <td>${SESSION.role==="instructor"? `<button class="btn ghost small" onclick="Trainees.remove('${t.id}')">Remove</button>`:""}</td>
-      </tr>`).join("") || `<tr><td colspan="8" class="muted">No trainees added yet.</td></tr>`;
-  }
-};
+    if(window.TraineeBulkImport)window.TraineeBulkImport.refreshScope();
+    const body=document.getElementById("traineeTableBody");
+    if(!body)return;
+    body.replaceChildren();
+    // Hide legacy destructive/demo shortcuts in V15. Keep single-trainee management available.
+    if(window.__ITI_V15){
+      document.querySelectorAll('#instructorOnlyTrainees button[onclick*="Trainees.loadSample"],#instructorOnlyTrainees button[onclick*="Trainees.clearAll"]').forEach(b=>b.hidden=true);
+    }
+    const instructor=SESSION?.role==="instructor";
+    const addCell=(tr,value)=>{const td=document.createElement("td");td.textContent=String(value??"");tr.appendChild(td);return td;};
+    const makeButton=(label,action)=>{
+      const b=document.createElement("button");b.type="button";b.className="btn ghost small";b.textContent=label;b.addEventListener("click",action);return b;
+    };
+    if(!DATA.trainees.length){
+      const tr=document.createElement("tr"),td=addCell(tr,"No trainees added yet.");td.colSpan=8;td.className="muted";body.appendChild(tr);return;
+    }
+    DATA.trainees.forEach(t=>{
+      const tr=document.createElement("tr");
+      addCell(tr,t.roll);
+      const nameCell=document.createElement("td"),wrap=document.createElement("div");wrap.className="name-cell";
+      const badge=document.createElement("span");badge.className="avatar";
+      const name=String(t.name||"");const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase();
+      let hash=0;for(const ch of name)hash=ch.charCodeAt(0)+((hash<<5)-hash);
+      badge.style.background=AVATAR_COLORS[Math.abs(hash)%AVATAR_COLORS.length];
+      badge.textContent=initials;
+      const text=document.createElement("span");text.textContent=name;wrap.append(badge,text);nameCell.appendChild(wrap);tr.appendChild(nameCell);
+      const prnCell=addCell(tr,t.prn||"");
+      if(!t.prn){const span=document.createElement("span");span.className="badge pending";span.textContent="Pending";prnCell.appendChild(span);}
+      addCell(tr,t.category);addCell(tr,Trainees.attendancePct(t.id));addCell(tr,Trainees.practicalAvg(t.id));
+      const accountCell=addCell(tr,"");
+      if(instructor){
+        if(window.__ITI_V15){
+          accountCell.textContent=t.accountStatus==="not-linked"?"Not linked":"Managed by institute login";
+        }else{
+          const pin=document.createElement("code");pin.textContent=String(t.pin||"");accountCell.appendChild(pin,makeButton("Reset",()=>Trainees.resetPin(t.id)));
+        }
+      }
+      const actions=addCell(tr,"");
+      if(instructor&&!window.__ITI_V15)actions.appendChild(makeButton("Remove",()=>Trainees.remove(t.id)));
+      body.appendChild(tr);
+    });
+  }};
 
 /* ===================== ATTENDANCE ===================== */
 const Attendance = {
@@ -2557,22 +5678,31 @@ const Holidays = {
 
 
 /* ===================== MARK COMPLETE (date-editable) ===================== */
+function syllabusRecordVersion(record){
+  const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
+  return JSON.stringify(canonical(record));
+}
+function syllabusContext(){return {data:DATA,workspace:window.V15Sync?.workspaceId??null,uid:window.V15Sync?.fb?.user?.uid??null,institute:window.V15Sync?.INSTITUTE_ID,db:window.V15Sync?.fb?.db};}
+function syllabusContextCurrent(context){const current=syllabusContext();return !!context&&context.data===current.data&&context.workspace===current.workspace&&context.uid===current.uid&&context.institute===current.institute&&context.db===current.db;}
 const MarkComplete = {
   pending:null,
   open(type, no, label){
-    this.pending = {type, no};
+    if(SESSION?.role!=='instructor'||!['practical','theory'].includes(type))return;
+    const item=(type==='practical'?DATA.practicals:DATA.theory).find(x=>x.no===no);if(!item)return;
+    this.pending = {type,no,snapshot:syllabusRecordVersion(item),context:syllabusContext()};
     document.getElementById("markCompleteItemLabel").textContent = label;
-    document.getElementById("markCompleteDate").value = todayISO();
+    const heading=document.querySelector("#markCompleteModal h3");if(heading)heading.textContent=item.status==="completed"?"Edit completion date":"Mark completed";
+    document.getElementById("markCompleteDate").value = item.status==="completed"&&item.doneDate?item.doneDate:todayISO();
     document.getElementById("markCompleteModal").style.display="flex";
   },
-  close(){ document.getElementById("markCompleteModal").style.display="none"; },
+  close(){ this.pending=null;document.getElementById("markCompleteModal").style.display="none"; },
   confirm(){
+    if(SESSION?.role!=='instructor'||!this.pending)return;
+    const {type,no,snapshot,context}=this.pending;
+    const list=type==='practical'?DATA.practicals:DATA.theory,item=list.find(x=>x.no===no);
+    if(!syllabusContextCurrent(context)||!item||syllabusRecordVersion(item)!==snapshot){this.close();alert('The syllabus changed. Reopen the topic before marking it complete.');return;}
     const date = document.getElementById("markCompleteDate").value;
-    if(!date){ alert("Select a date."); return; }
-    const {type, no} = this.pending;
-    const list = type==="practical" ? DATA.practicals : DATA.theory;
-    const item = list.find(x=>x.no===no);
-    if(!item) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T00:00:00Z"))||new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date){ alert("Select a valid date."); return; }
     item.status="completed"; item.doneDate=date;
     saveData();
     MarkComplete.close();
@@ -2583,28 +5713,36 @@ const MarkComplete = {
 
 /* ===================== SPLIT-UP SYLLABUS (day-wise schedule generator) ===================== */
 const Schedule = {
+  validDate(iso){return typeof iso==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(Date.parse(iso+'T00:00:00Z'))&&new Date(iso+'T00:00:00Z').toISOString().slice(0,10)===iso;},
+  hasOfficialCalendar(){return /desktop publishing|\bdtpo\b|\bdtp\b/i.test(DATA.meta.trade||'')&&(!DATA.meta.officialPlanPack||DATA.meta.officialPlanPack==='DTPO');},
+  holiday(iso){const saved=DATA.holidays.find(h=>h.date===iso);return saved?String(saved.label||'Institute holiday'):(new Date(iso+'T00:00:00Z').getUTCDay()===0?'Sunday':'');},
   workingDaysFrom(startISO, count){
+    if(!this.validDate(startISO)||!Number.isInteger(count)||count<0||count>5000)return [];
     const days = [];
-    let d = new Date(startISO+"T00:00:00");
+    let d = new Date(startISO+"T00:00:00Z");
     let guard = 0;
-    while(days.length < count && guard < 2000){
+    while(days.length < count && guard < 10000){
       const iso = d.toISOString().slice(0,10);
-      if(!isHoliday(iso)) days.push(iso);
-      d.setDate(d.getDate()+1);
+      if(!this.holiday(iso)) days.push(iso);
+      d.setUTCDate(d.getUTCDate()+1);
       guard++;
     }
     return days;
   },
   useRealCalendar(){
-    if(!confirm("This resets Planned Dates on every Practical and Theory topic to match your official DPO_LIVE_2026-27 calendar (Aug 2026 – Aug 2027), overwriting any custom schedule or reordering. Continue?")) return;
-    DATA.meta.scheduleMode = "real";
+    if(SESSION?.role!=='instructor'||!this.hasOfficialCalendar())return;
+    const context=syllabusContext();
+    if(!confirm("Replace planned dates with the bundled DTPO 2026–27 calendar? Review its dates against your institute calendar before use.")) return;
+    if(!syllabusContextCurrent(context)||SESSION?.role!=='instructor')return;
+    DATA.meta.scheduleMode = "official";
     Schedule.applyRealCalendarDates();
     saveData();
     Schedule.render();
     Practicals.render(); Theory.render(); Dashboard.render();
-    alert("Restored to your official 2026-27 calendar dates.");
+    alert("Bundled DTPO calendar applied. Review institute-specific holidays and session dates.");
   },
   applyRealCalendarDates(){
+    if(SESSION?.role!=='instructor'||!this.hasOfficialCalendar())return;
     const firstSeen = {p:{}, t:{}};
     SEED_SPLITUP.forEach(([date,psr,tsr,holiday])=>{
       if(holiday) return;
@@ -2615,19 +5753,23 @@ const Schedule = {
     DATA.theory.forEach(t=>{ if(firstSeen.t[t.no]) t.plannedDate = firstSeen.t[t.no]; });
   },
   generate(){
+    if(SESSION?.role!=='instructor')return;
     const start = document.getElementById("splitupStart").value;
-    const hoursPerDay = Number(document.getElementById("splitupHoursPerDay").value)||7;
-    const daysPerTheory = Number(document.getElementById("splitupDaysPerTheory").value)||1;
-    if(!start){ alert("Select a session start date."); return; }
-    if(!confirm("This generates dates algorithmically from your current teaching sequence, instead of using your official 2026-27 calendar. Use this only if you've reordered practicals/theory. Continue?")) return;
+    const hoursPerDay = Number(document.getElementById("splitupHoursPerDay").value);
+    const daysPerTheory = Number(document.getElementById("splitupDaysPerTheory").value);
+    if(!this.validDate(start)||!Number.isFinite(hoursPerDay)||hoursPerDay<1||hoursPerDay>12||!Number.isInteger(daysPerTheory)||daysPerTheory<1||daysPerTheory>10){alert('Enter a valid start date, practical hours/day (1–12) and whole theory days/topic (1–10).');return;}
+    if(DATA.practicals.some(p=>!Number.isFinite(Number(p.hours))||Number(p.hours)<=0)||(!DATA.practicals.length&&!DATA.theory.length)){alert('Add syllabus topics with valid positive practical hours before scheduling.');return;}
+    const context=syllabusContext();
+    const totalPracDays = DATA.practicals.reduce((s,p)=>s+Math.ceil(p.hours/hoursPerDay),0);
+    const totalTheoryDays = DATA.theory.length * daysPerTheory;
+    const workingDays = Schedule.workingDaysFrom(start, Math.max(totalPracDays, totalTheoryDays));
+    if(workingDays.length<Math.max(totalPracDays,totalTheoryDays)){alert('Schedule is too long. Reduce the topic hours or split the planning period.');return;}
+    if(!confirm('Replace planned dates using the current topic order? Sundays and saved holidays are excluded. Practical hours/day and theory days/topic are separate allocations; use Syllabus AI for a shared daily-hours budget.'))return;
+    if(!syllabusContextCurrent(context)||SESSION?.role!=='instructor')return;
     DATA.meta.scheduleMode = "generated";
     DATA.meta.scheduleStartDate = start;
     DATA.meta.hoursPerWorkingDay = hoursPerDay;
     DATA.meta.theoryDaysPerTopic = daysPerTheory;
-
-    const totalPracDays = DATA.practicals.reduce((s,p)=>s+Math.ceil(p.hours/hoursPerDay),0);
-    const totalTheoryDays = DATA.theory.length * daysPerTheory;
-    const workingDays = Schedule.workingDaysFrom(start, Math.max(totalPracDays, totalTheoryDays)+10);
 
     let ptr = 0;
     DATA.practicals.slice().sort((a,b)=>a.sequence-b.sequence).forEach(p=>{
@@ -2644,8 +5786,9 @@ const Schedule = {
     saveData();
     const lastNeeded = Math.max(totalPracDays, totalTheoryDays);
     const warn = document.getElementById("splitupWarning");
-    if(lastNeeded > workingDays.length - 10){
-      warn.textContent = "Heads up: this schedule runs long — check it against your session end date (31 May 2027) and consider adjusting hours/day or sequence.";
+    const sessionEnd=DATA.meta.sessionEndDate||DATA.meta.scheduleEndDate;
+    if(this.validDate(sessionEnd)&&workingDays[lastNeeded-1]>sessionEnd){
+      warn.textContent = 'This schedule extends beyond the configured session end date '+sessionEnd+'. Review the hours or topic order.';
     } else { warn.textContent = ""; }
     Schedule.render();
     Practicals.render(); Theory.render(); Dashboard.render();
@@ -2655,30 +5798,28 @@ const Schedule = {
     const tbody = document.getElementById("splitupTableBody");
     if(!tbody) return;
     if(document.getElementById("splitupStart")) document.getElementById("splitupStart").value = DATA.meta.scheduleStartDate || "";
-    if(document.getElementById("splitupHoursPerDay")) document.getElementById("splitupHoursPerDay").value = DATA.meta.hoursPerWorkingDay;
-    if(document.getElementById("splitupDaysPerTheory")) document.getElementById("splitupDaysPerTheory").value = DATA.meta.theoryDaysPerTopic;
-
+    if(document.getElementById("splitupHoursPerDay")) document.getElementById("splitupHoursPerDay").value = DATA.meta.hoursPerWorkingDay ?? 7;
+    if(document.getElementById("splitupDaysPerTheory")) document.getElementById("splitupDaysPerTheory").value = DATA.meta.theoryDaysPerTopic ?? 1;
+    const official=document.getElementById('splitupOfficial');if(official)official.hidden=!this.hasOfficialCalendar();
+    const info=document.getElementById('splitupInfo');if(info)info.textContent=DATA.meta.scheduleMode==='generated'?'Alternate schedule: separate practical hours/day and theory days/topic. Sundays and saved holidays are excluded.':Array.isArray(DATA.meta.trainingPlan?.dayPlan)&&DATA.meta.scheduleMode!=='official'?'Saved complete training plan: allocations from Syllabus AI.':this.hasOfficialCalendar()?'Bundled DTPO calendar: review against your institute calendar.':'Create a complete training plan in Syllabus AI or generate an alternate schedule below.';
     const rows = Schedule.buildRows();
     if(!rows.length){
-      tbody.innerHTML = `<tr><td colspan="5" class="muted">No schedule yet. Click "Use Official 2026-27 Calendar" (recommended) or set a start date and "Generate Schedule."</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="muted">No schedule yet. Create a complete training plan in Syllabus AI or generate an alternate schedule.</td></tr>`;
       return;
     }
-    tbody.innerHTML = rows.map(r=>`
-      <tr ${r.holiday?'style="background:#f4f5f2"':''}>
-        <td>${r.date}</td><td>${r.day}</td><td>${r.week}</td>
-        <td>${r.holiday? '<i>HOLIDAY — '+r.label+'</i>' : (r.practical||'—')}</td>
-        <td>${r.holiday? '<i>HOLIDAY — '+r.label+'</i>' : (r.theory||'—')}</td>
-      </tr>`).join("");
+    tbody.replaceChildren();
+    for(const r of rows){const tr=document.createElement('tr');if(r.holiday)tr.style.background='#f4f5f2';for(const text of [r.date,r.day,r.week,r.holiday?'HOLIDAY — '+r.label:r.practical||'—',r.holiday?'HOLIDAY — '+r.label:r.theory||'—']){const td=document.createElement('td');td.textContent=text??'';tr.append(td);}tbody.append(tr);}
   },
   buildRows(){
     if(DATA.meta.scheduleMode==="generated") return Schedule.buildRowsGenerated();
-    return Schedule.buildRowsReal();
+    if(DATA.meta.scheduleMode!=='official'&&Array.isArray(DATA.meta.trainingPlan?.dayPlan))return DATA.meta.trainingPlan.dayPlan.filter(r=>r&&this.validDate(r.date)).map(r=>({...r}));
+    return this.hasOfficialCalendar()?Schedule.buildRowsReal():[];
   },
   buildRowsReal(){
     let prevPsr=null, prevTsr=null;
     return SEED_SPLITUP.map(([date,psr,tsr,holidayLabel],idx)=>{
-      const d = new Date(date+"T00:00:00");
-      const day = d.toLocaleDateString('en-IN',{weekday:'short'});
+      const d = new Date(date+"T00:00:00Z");
+      const day = d.toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'});
       const week = Math.floor(idx/7)+1;
       if(holidayLabel){
         prevPsr=null; prevTsr=null;
@@ -2694,62 +5835,46 @@ const Schedule = {
   },
   buildRowsGenerated(){
     const start = DATA.meta.scheduleStartDate;
-    const hoursPerDay = DATA.meta.hoursPerWorkingDay;
-    const daysPerTheory = DATA.meta.theoryDaysPerTopic;
+    const hoursPerDay = Number(DATA.meta.hoursPerWorkingDay);
+    const daysPerTheory = Number(DATA.meta.theoryDaysPerTopic);
+    if(!this.validDate(start)||!Number.isFinite(hoursPerDay)||hoursPerDay<1||hoursPerDay>12||!Number.isInteger(daysPerTheory)||daysPerTheory<1||daysPerTheory>10)return [];
     const pracSorted = DATA.practicals.slice().sort((a,b)=>a.sequence-b.sequence).filter(p=>p.plannedDate);
     const theorySorted = DATA.theory.slice().sort((a,b)=>a.sequence-b.sequence).filter(t=>t.plannedDate);
-    const lastPrac = pracSorted[pracSorted.length-1];
-    const lastTheory = theorySorted[theorySorted.length-1];
-    const endDates = [];
-    if(lastPrac) endDates.push(addDaysISO(lastPrac.plannedDate, Math.ceil(lastPrac.hours/hoursPerDay)-1));
-    if(lastTheory) endDates.push(addDaysISO(lastTheory.plannedDate, daysPerTheory-1));
-    if(!start || !endDates.length) return [];
-    const endDate = endDates.sort().reverse()[0];
-
-    const findPractical = (iso)=>{
-      for(const p of pracSorted){
-        const days = Math.ceil(p.hours/hoursPerDay);
-        const pEnd = addDaysISO(p.plannedDate, days-1);
-        if(iso>=p.plannedDate && iso<=pEnd){
-          return iso===p.plannedDate ? `Demo ${p.no}: ${p.title} (${p.hours} hrs)` : "Practice";
-        }
+    const pDays=new Map(),tDays=new Map(),ends=[];
+    const assign=(items,map,count,title)=>{
+      for(const item of items){const needed=count(item);if(!this.validDate(item.plannedDate)||!Number.isInteger(needed)||needed<1||needed>5000)continue;
+        const dates=this.workingDaysFrom(item.plannedDate,needed);if(dates.length!==needed)continue;
+        dates.forEach((date,i)=>map.set(date,[...(map.get(date)||[]),i?'Practice':title(item)]));ends.push(dates.at(-1));
       }
-      return null;
     };
-    const findTheory = (iso)=>{
-      for(const t of theorySorted){
-        const tEnd = addDaysISO(t.plannedDate, daysPerTheory-1);
-        if(iso>=t.plannedDate && iso<=tEnd){
-          return iso===t.plannedDate ? `Lesson ${t.no}: ${t.title}` : "Practice";
-        }
-      }
-      return null;
-    };
-
+    assign(pracSorted,pDays,p=>Math.ceil(Number(p.hours)/hoursPerDay),p=>`Demo ${p.no}: ${p.title} (${p.hours} hrs)`);
+    assign(theorySorted,tDays,()=>daysPerTheory,t=>`Lesson ${t.no}: ${t.title}`);
+    if(!ends.length)return [];
+    const endDate=ends.sort().at(-1);
     const rows = [];
-    let d = new Date(start+"T00:00:00");
-    const end = new Date(endDate+"T00:00:00");
+    let d = new Date(start+"T00:00:00Z");
+    const end = new Date(endDate+"T00:00:00Z");
     let dayCount=0, guard=0;
     while(d<=end && guard++<5000){
       const iso = d.toISOString().slice(0,10);
-      const dayName = d.toLocaleDateString('en-IN',{weekday:'short'});
+      const dayName = d.toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'});
       const week = Math.floor(dayCount/7)+1;
-      const holiday = DATA.holidays.find(h=>h.date===iso);
+      const holiday = this.holiday(iso);
       rows.push({
         date: iso, day: dayName, week,
-        holiday: !!holiday, label: holiday? holiday.label:"",
-        practical: holiday? null : findPractical(iso),
-        theory: holiday? null : findTheory(iso)
+        holiday: !!holiday, label: holiday||'',
+        practical: holiday? null : (pDays.get(iso)||[]).join('; ')||null,
+        theory: holiday? null : (tDays.get(iso)||[]).join('; ')||null
       });
-      d.setDate(d.getDate()+1);
+      d.setUTCDate(d.getUTCDate()+1);
       dayCount++;
     }
     return rows;
   }
 };
 function addDaysISO(iso, n){
-  const d = new Date(iso+"T00:00:00");
-  d.setDate(d.getDate()+n);
+  const d = new Date(iso+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate()+n);
   return d.toISOString().slice(0,10);
 }
 
@@ -2757,19 +5882,35 @@ function addDaysISO(iso, n){
 const ModuleManager = {
   refresh(){
     if(!DATA) return;
+    const modules=Array.isArray(DATA.modules)?DATA.modules:[];
+    const make=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text??'');if(className)node.className=className;return node;};
     const select=document.getElementById('topicModule');
     if(select){
-      select.innerHTML=DATA.modules.map(m=>`<option value="${this.esc(m.id)}">${this.esc(m.code)} — ${this.esc(m.name)}</option>`).join('') || '<option value="">Create a module first</option>';
+      select.replaceChildren();
+      for(const m of modules){const option=make('option',`${m.code??''} — ${m.name??''}`);option.value=String(m.id??'');select.append(option);}
+      if(!modules.length){const option=make('option','Create a module first');option.value='';select.append(option);}
     }
-    const body=document.getElementById('moduleManagerBody'); if(!body)return;
-    if(!DATA.modules.length){body.innerHTML='<div class="empty-state">No modules created yet. Create your first module above or use Syllabus AI.</div>';return;}
-    body.innerHTML=DATA.modules.map((m,idx)=>{
-      const topics=(m.topics||[]).map(t=>`<tr><td>${t.type}</td><td style="text-align:left">${this.esc(t.title)}</td><td>${t.hours}</td><td><button class="btn ghost small" onclick="ModuleManager.deleteTopic('${m.id}','${t.id}')">Delete</button></td></tr>`).join('');
-      return `<div class="card" style="margin-top:12px;border-left:4px solid var(--primary)">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3>${this.esc(m.code)} — ${this.esc(m.name)}</h3><p class="muted">${m.hours||0} hours · ${m.topics.length} topics</p><p>${this.esc(m.description||'')}</p></div><button class="btn ghost small" onclick="ModuleManager.deleteModule('${m.id}')">Delete Module</button></div>
-        <div class="table-scroll"><table class="datatable"><thead><tr><th>Type</th><th>Topic</th><th>Hours</th><th></th></tr></thead><tbody>${topics||'<tr><td colspan="4" class="muted">No topics in this module yet.</td></tr>'}</tbody></table></div>
-      </div>`;
-    }).join('');
+    const body=document.getElementById('moduleManagerBody');if(!body)return;
+    body.replaceChildren();
+    if(!modules.length){body.append(make('div','No modules created yet. Create your first module above or use Syllabus AI.','empty-state'));return;}
+    const canEdit=SESSION?.role==='instructor';
+    const button=(label,handler)=>{const node=make('button',label,'btn ghost small');node.type='button';node.addEventListener('click',handler);return node;};
+    for(const m of modules){
+      const topics=Array.isArray(m.topics)?m.topics:[];
+      const card=make('div',undefined,'card');card.style.cssText='margin-top:12px;border-left:4px solid var(--primary)';
+      const header=make('div');header.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start';
+      const details=make('div');details.append(make('h3',`${m.code??''} — ${m.name??''}`),make('p',`${m.hours||0} hours · ${topics.length} topics`,'muted'),make('p',m.description||''));header.append(details);
+      if(canEdit)header.append(button('Delete Module',()=>this.deleteModule(m.id)));
+      const scroll=make('div',undefined,'table-scroll'),table=make('table',undefined,'datatable'),head=make('thead'),row=make('tr'),tbody=make('tbody');
+      for(const label of ['Type','Topic','Hours',''])row.append(make('th',label));head.append(row);
+      for(const t of topics){
+        const tr=make('tr'),title=make('td',t.title),actions=make('td');title.style.textAlign='left';
+        if(canEdit)actions.append(button('Delete',()=>this.deleteTopic(m.id,t.id)));
+        tr.append(make('td',t.type),title,make('td',t.hours),actions);tbody.append(tr);
+      }
+      if(!topics.length){const tr=make('tr'),td=make('td','No topics in this module yet.','muted');td.colSpan=4;tr.append(td);tbody.append(tr);}
+      table.append(head,tbody);scroll.append(table);card.append(header,scroll);body.append(card);
+    }
   },
   saveModule(){
     if(SESSION?.role!=='instructor'){alert('Only the instructor can create modules.');return;}
@@ -2797,11 +5938,13 @@ const ModuleManager = {
     saveData(); document.getElementById('topicTitle').value=''; this.refresh(); Practicals.render(); Theory.render(); Dashboard.render();
   },
   deleteTopic(moduleId,topicId){
+    if(SESSION?.role!=='instructor')return;
     const m=DATA.modules.find(x=>x.id===moduleId); if(!m)return; const t=m.topics.find(x=>x.id===topicId); if(!t)return;
     if(!confirm(`Delete topic "${t.title}" from this module?`))return;
     m.topics=m.topics.filter(x=>x.id!==topicId); saveData(); this.refresh();
   },
   deleteModule(id){
+    if(SESSION?.role!=='instructor')return;
     const m=DATA.modules.find(x=>x.id===id); if(!m)return;
     if(!confirm(`Delete module "${m.name}"? Existing practical/theory records will remain.`))return;
     DATA.modules=DATA.modules.filter(x=>x.id!==id); saveData(); this.refresh();
@@ -2810,34 +5953,45 @@ const ModuleManager = {
 };
 
 /* ===================== PRACTICALS ===================== */
+function renderSyllabusRows(type, records, manager){
+  const practical=type==='practical',body=document.getElementById(practical?'practicalTableBody':'theoryTableBody');if(!body)return;
+  const make=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text??'');if(className)node.className=className;return node;};
+  const sorted=records.slice().sort((a,b)=>(Number(a.sequence)||0)-(Number(b.sequence)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})),instructor=SESSION?.role==='instructor';body.replaceChildren();
+  body.closest('table')?.classList.toggle('instructor-syllabus',instructor);
+  const button=(label,action)=>{const node=make('button',label,'btn ghost small');node.type='button';node.addEventListener('click',action);return node;};
+  for(const [i,item] of sorted.entries()){
+    const state=Dashboard.topicState(type,item),row=make('tr'),title=make('td'),date=make('td'),status=make('td'),actions=make('td');
+    row.className=instructor?'training-row training-'+state.code:'';row.append(make('td',item.no));
+    if(practical)row.append(make('td',item.unit));
+    title.append(make('strong',item.title,'syllabus-topic'));if(item.hours!=null)title.append(make('small',`${item.hours} hours`,'syllabus-hours'));row.append(title);
+    if(instructor){const input=make('input');input.type='date';input.value=item.plannedDate||'';input.setAttribute('aria-label',`Planned date for ${practical?'Demo':'Lesson'} ${item.no}`);input.addEventListener('change',()=>manager.setPlanned(item.no,input.value));date.append(input);if(state.finish)date.append(make('small',`Finish: ${state.finish}`,'syllabus-hours'));}else date.textContent=String(item.plannedDate||'—');
+    status.append(make('span',instructor?state.label:item.status==='completed'?`Done ${item.doneDate||''}`:'Pending',instructor?'training-status training-'+state.code:item.status==='completed'?'badge signed':'badge pending'));
+    const primary=make('div',undefined,'syllabus-primary-actions');primary.append(button(SESSION?.role==='student'?'View Notes':'View Plan',()=>PlanViewer.open(type,item.no)));actions.append(primary);
+    if(instructor){
+      if(item.status!=='completed')primary.append(button('Mark Complete',()=>MarkComplete.open(type,item.no,`${practical?'Demo':'Lesson'} ${item.no}: ${item.title??''}`)));
+      const more=make('details',undefined,'syllabus-more'),summary=make('summary','More actions');summary.setAttribute('aria-label',`More actions for ${practical?'Demo':'Lesson'} ${item.no}`);more.append(summary);
+      const options=make('div',undefined,'syllabus-secondary-actions'),up=button('↑',()=>manager.moveSeq(item.no,-1)),down=button('↓',()=>manager.moveSeq(item.no,1));up.disabled=i===0;down.disabled=i===sorted.length-1;up.setAttribute('aria-label',`Move ${practical?'Demo':'Lesson'} ${item.no} up`);down.setAttribute('aria-label',`Move ${practical?'Demo':'Lesson'} ${item.no} down`);
+      options.append(button('Edit',()=>manager.openEdit(item.no)),up,down,button('Delete',()=>manager.remove(item.no)));if(item.status==='completed')options.append(button('Edit completion date',()=>MarkComplete.open(type,item.no,`${practical?'Demo':'Lesson'} ${item.no}: ${item.title??''}`)));more.append(options);actions.append(more);
+    }
+    row.append(date,status,actions);[...row.children].forEach((cell,j)=>cell.dataset.label=(practical?['No.','Unit','Skill / Practical','Planned date','Status','Actions']:['No.','Topic','Planned date','Status','Actions'])[j]);body.append(row);
+  }
+  if(!sorted.length){const row=make('tr'),cell=make('td',`No ${practical?'practicals':'theory topics'} added yet.`,'muted');cell.colSpan=practical?6:5;row.append(cell);body.append(row);}
+}
 const Practicals = {
-  render(){
-    const sorted = DATA.practicals.slice().sort((a,b)=>a.sequence-b.sequence);
-    document.getElementById("practicalTableBody").innerHTML = sorted.map((p,i)=>`
-      <tr>
-        <td>${p.no}</td><td>${p.unit}</td><td>${p.title} <span class="muted">(${p.hours} hrs)</span></td>
-        <td>${SESSION.role==="instructor"
-          ? `<input type="date" value="${p.plannedDate||''}" style="width:130px" onchange="Practicals.setPlanned(${p.no},this.value)">`
-          : (p.plannedDate||'—')}</td>
-        <td>${p.status==="completed"? `<span class="badge signed">Done ${p.doneDate||''}</span>` : `<span class="badge pending">Pending</span>`}</td>
-        <td>
-          <button class="btn ghost small" onclick="PlanViewer.open('practical',${p.no})">${SESSION.role==="student"?"View Notes":"View Plan"}</button>
-          ${SESSION.role==="instructor" && p.status!=="completed" ? `<button class="btn ghost small" onclick="MarkComplete.open('practical',${p.no},'Demo ${p.no}: ${p.title.replace(/'/g,"\\'")}')">Mark Complete</button>`:""}
-          ${SESSION.role==="instructor" ? `<button class="btn ghost small" onclick="Practicals.moveSeq(${p.no},-1)" ${i===0?'disabled':''}>&uarr;</button><button class="btn ghost small" onclick="Practicals.moveSeq(${p.no},1)" ${i===sorted.length-1?'disabled':''}>&darr;</button>
-          <button class="btn ghost small" onclick="Practicals.openEdit(${p.no})">Edit</button>
-          <button class="btn ghost small" onclick="Practicals.remove(${p.no})">Delete</button>`:""}
-        </td>
-      </tr>`).join("");
+  render(){ renderSyllabusRows('practical',DATA.practicals,this);
   },
   openAdd(){
+    if(SESSION?.role!=='instructor')return;
     document.getElementById("practicalEditTitle").textContent = "Add Custom Practical";
     document.getElementById("pracEditUnit").value = "";
     document.getElementById("pracEditName").value = "";
     document.getElementById("pracEditHours").value = 7;
     Practicals._editingNo = null;
+    this._editContext={...syllabusContext(),snapshot:null};
     document.getElementById("practicalEditModal").style.display="flex";
   },
   openEdit(no){
+    if(SESSION?.role!=='instructor')return;
     const p = DATA.practicals.find(x=>x.no===no);
     if(!p) return;
     document.getElementById("practicalEditTitle").textContent = "Edit Demo "+p.no;
@@ -2845,10 +5999,13 @@ const Practicals = {
     document.getElementById("pracEditName").value = p.title;
     document.getElementById("pracEditHours").value = p.hours;
     Practicals._editingNo = no;
+    this._editContext={...syllabusContext(),snapshot:syllabusRecordVersion(p)};
     document.getElementById("practicalEditModal").style.display="flex";
   },
-  closeEdit(){ document.getElementById("practicalEditModal").style.display="none"; },
+  closeEdit(){ this._editContext=null;document.getElementById("practicalEditModal").style.display="none"; },
   saveEdit(){
+    if(SESSION?.role!=='instructor')return;
+    if(!syllabusContextCurrent(this._editContext)||(this._editingNo!=null&&syllabusRecordVersion(DATA.practicals.find(x=>x.no===this._editingNo))!==this._editContext.snapshot)){this.closeEdit();alert('The syllabus changed. Reopen the editor before saving.');return;}
     const unit = document.getElementById("pracEditUnit").value.trim() || "Custom";
     const title = document.getElementById("pracEditName").value.trim();
     const hours = Number(document.getElementById("pracEditHours").value)||7;
@@ -2860,18 +6017,22 @@ const Practicals = {
         sequence:nextSeq, plan:null, materials:{pdfLink:"",youtubeLink:"",updatedDate:null}});
     } else {
       const p = DATA.practicals.find(x=>x.no===Practicals._editingNo);
+      if(!p)return;
       p.unit = unit; p.title = title; p.hours = hours;
     }
     saveData(); Practicals.closeEdit(); Practicals.render(); Dashboard.render();
   },
   remove(no){
+    if(SESSION?.role!=='instructor')return;
     if(!confirm("Delete Demo "+no+"? This removes it permanently, including from any generated schedule. If this is one of the 119 official DVET practicals, make sure that's really what you want.")) return;
     DATA.practicals = DATA.practicals.filter(p=>p.no!==no);
     saveData(); Practicals.render(); Dashboard.render();
   },
   moveSeq(no, dir){
+    if(SESSION?.role!=='instructor')return;
     const sorted = DATA.practicals.slice().sort((a,b)=>a.sequence-b.sequence);
     const idx = sorted.findIndex(p=>p.no===no);
+    if(idx<0 || ![-1,1].includes(dir))return;
     const swapIdx = idx+dir;
     if(swapIdx<0 || swapIdx>=sorted.length) return;
     const a = sorted[idx], b = sorted[swapIdx];
@@ -2879,6 +6040,7 @@ const Practicals = {
     saveData(); Practicals.render();
   },
   setPlanned(no, date){
+    if(SESSION?.role!=='instructor')return;
     const p = DATA.practicals.find(x=>x.no===no);
     if(!p) return;
     p.plannedDate = date || null;
@@ -2889,11 +6051,15 @@ const Practicals = {
 /* ===================== THEORY ===================== */
 const Theory = {
   openBulkAdd(){
+    if(SESSION?.role!=='instructor')return;
+    this._bulkContext=syllabusContext();
     document.getElementById("theoryBulkText").value="";
     document.getElementById("theoryModal").style.display="flex";
   },
-  closeBulkAdd(){ document.getElementById("theoryModal").style.display="none"; },
+  closeBulkAdd(){ this._bulkContext=null;document.getElementById("theoryModal").style.display="none"; },
   saveBulkAdd(){
+    if(SESSION?.role!=='instructor')return;
+    if(!syllabusContextCurrent(this._bulkContext)){this.closeBulkAdd();alert('The workspace changed. Reopen the bulk editor before saving.');return;}
     const lines = document.getElementById("theoryBulkText").value.split("\n").map(l=>l.trim()).filter(Boolean);
     if(!lines.length){ Theory.closeBulkAdd(); return; }
     let nextNo = DATA.theory.length? Math.max(...DATA.theory.map(t=>t.no))+1 : 1;
@@ -2903,40 +6069,30 @@ const Theory = {
     });
     saveData(); Theory.closeBulkAdd(); Theory.render(); Dashboard.render();
   },
-  render(){
-    const sorted = DATA.theory.slice().sort((a,b)=>a.sequence-b.sequence);
-    document.getElementById("theoryTableBody").innerHTML = sorted.map((t,i)=>`
-      <tr>
-        <td>${t.no}</td><td>${t.title}</td>
-        <td>${SESSION.role==="instructor"
-          ? `<input type="date" value="${t.plannedDate||''}" style="width:130px" onchange="Theory.setPlanned(${t.no},this.value)">`
-          : (t.plannedDate||'—')}</td>
-        <td>${t.status==="completed"? `<span class="badge signed">Done ${t.doneDate||''}</span>` : `<span class="badge pending">Pending</span>`}</td>
-        <td>
-          <button class="btn ghost small" onclick="PlanViewer.open('theory',${t.no})">${SESSION.role==="student"?"View Notes":"View Plan"}</button>
-          ${SESSION.role==="instructor" && t.status!=="completed" ? `<button class="btn ghost small" onclick="MarkComplete.open('theory',${t.no},'Lesson ${t.no}: ${t.title.replace(/'/g,"\\'")}')">Mark Complete</button>`:""}
-          ${SESSION.role==="instructor" ? `<button class="btn ghost small" onclick="Theory.moveSeq(${t.no},-1)" ${i===0?'disabled':''}>&uarr;</button><button class="btn ghost small" onclick="Theory.moveSeq(${t.no},1)" ${i===sorted.length-1?'disabled':''}>&darr;</button>
-          <button class="btn ghost small" onclick="Theory.openEdit(${t.no})">Edit</button>
-          <button class="btn ghost small" onclick="Theory.remove(${t.no})">Delete</button>`:""}
-        </td>
-      </tr>`).join("") || `<tr><td colspan="5" class="muted">No theory topics added yet. Use "+ Add Theory Topics" to paste in your 58-topic list.</td></tr>`;
+  render(){ renderSyllabusRows('theory',DATA.theory,this);
   },
   openAdd(){
+    if(SESSION?.role!=='instructor')return;
     document.getElementById("theoryEditTitle").textContent = "Add Theory Topic";
     document.getElementById("theoryEditName").value = "";
     Theory._editingNo = null;
+    this._editContext={...syllabusContext(),snapshot:null};
     document.getElementById("theoryEditModal").style.display="flex";
   },
   openEdit(no){
+    if(SESSION?.role!=='instructor')return;
     const t = DATA.theory.find(x=>x.no===no);
     if(!t) return;
     document.getElementById("theoryEditTitle").textContent = "Edit Lesson "+t.no;
     document.getElementById("theoryEditName").value = t.title;
     Theory._editingNo = no;
+    this._editContext={...syllabusContext(),snapshot:syllabusRecordVersion(t)};
     document.getElementById("theoryEditModal").style.display="flex";
   },
-  closeEdit(){ document.getElementById("theoryEditModal").style.display="none"; },
+  closeEdit(){ this._editContext=null;document.getElementById("theoryEditModal").style.display="none"; },
   saveEdit(){
+    if(SESSION?.role!=='instructor')return;
+    if(!syllabusContextCurrent(this._editContext)||(this._editingNo!=null&&syllabusRecordVersion(DATA.theory.find(x=>x.no===this._editingNo))!==this._editContext.snapshot)){this.closeEdit();alert('The syllabus changed. Reopen the editor before saving.');return;}
     const title = document.getElementById("theoryEditName").value.trim();
     if(!title){ alert("Enter a title."); return; }
     if(Theory._editingNo==null){
@@ -2946,18 +6102,22 @@ const Theory = {
         sequence:nextSeq, plan:null, materials:{pdfLink:"",youtubeLink:"",updatedDate:null}});
     } else {
       const t = DATA.theory.find(x=>x.no===Theory._editingNo);
+      if(!t)return;
       t.title = title;
     }
     saveData(); Theory.closeEdit(); Theory.render(); Dashboard.render();
   },
   remove(no){
+    if(SESSION?.role!=='instructor')return;
     if(!confirm("Delete Lesson "+no+"? This removes it permanently, including from any generated schedule. If this is one of the 58 official DVET theory topics, make sure that's really what you want.")) return;
     DATA.theory = DATA.theory.filter(t=>t.no!==no);
     saveData(); Theory.render(); Dashboard.render();
   },
   moveSeq(no, dir){
+    if(SESSION?.role!=='instructor')return;
     const sorted = DATA.theory.slice().sort((a,b)=>a.sequence-b.sequence);
     const idx = sorted.findIndex(t=>t.no===no);
+    if(idx<0 || ![-1,1].includes(dir))return;
     const swapIdx = idx+dir;
     if(swapIdx<0 || swapIdx>=sorted.length) return;
     const a = sorted[idx], b = sorted[swapIdx];
@@ -2965,6 +6125,7 @@ const Theory = {
     saveData(); Theory.render();
   },
   setPlanned(no, date){
+    if(SESSION?.role!=='instructor')return;
     const t = DATA.theory.find(x=>x.no===no);
     if(!t) return;
     t.plannedDate = date || null;
@@ -2976,56 +6137,56 @@ const Theory = {
 const CRITERIA = [["prep",5],["process",8],["accuracy",8],["safety",4],["time",4],["finish",6]];
 
 const Evaluation = {
+  _dirty:false,
+  context(){return {...syllabusContext(),role:SESSION?.role};},
+  sameContext(){const c=this._context,n=this.context();return !!c&&c.data===n.data&&c.uid===n.uid&&c.workspace===n.workspace&&c.role===n.role;},
+  orderedPracticals(){return (DATA.practicals||[]).slice().sort((a,b)=>{const seq=x=>Number.isFinite(Number(x.sequence))&&Number(x.sequence)>0?Number(x.sequence):Number.MAX_SAFE_INTEGER;return seq(a)-seq(b)||String(a.no??'').localeCompare(String(b.no??''),undefined,{numeric:true});});},
   populateSelects(){
-    const opts = DATA.practicals.map(p=>`<option value="${p.no}">${p.no}. ${p.title}</option>`).join("");
-    document.getElementById("evalPracticalSelect").innerHTML = opts;
-    document.getElementById("studentSubmitSelect").innerHTML = opts;
+    const same=this.sameContext();if(!same){this._dirty=false;this._loadedNo=null;document.getElementById('evalTableBody')?.replaceChildren();}
+    if(same&&this._dirty)return;
+    for(const id of ['evalPracticalSelect','studentSubmitSelect']){
+      const select=document.getElementById(id);if(!select)continue;const previous=select.value;select.replaceChildren();
+      for(const p of this.orderedPracticals()){const option=document.createElement('option');option.value=String(p.no);option.textContent=`${p.no}. ${p.title??''}`;select.append(option);}
+      if([...select.options].some(o=>o.value===previous))select.value=previous;
+    }
+    this._context=this.context();
   },
+  render(){if(!this.sameContext()||this._loadedNo==null)this.loadGrid();},
   loadGrid(){
-    const no = document.getElementById("evalPracticalSelect").value;
-    const marksForPractical = DATA.marks[no] || {};
-    const subs = DATA.submissions[no] || {};
-    document.getElementById("evalTableBody").innerHTML = DATA.trainees.map(t=>{
-      const m = marksForPractical[t.id] || {};
-      const sub = subs[t.id];
-      const inputs = CRITERIA.map(([key,max])=>
-        `<td><input type="number" min="0" max="${max}" value="${m[key]??''}" data-key="${key}" onchange="Evaluation.recalc('${t.id}')" id="ev-${t.id}-${key}"></td>`
-      ).join("");
-      return `<tr data-trainee="${t.id}">
-        <td>${t.roll} — ${t.name}</td>
-        ${inputs}
-        <td id="ev-${t.id}-total">${m.total ?? 0}</td>
-        <td>${sub? `<a href="${sub.link}" target="_blank">View</a> (${sub.date})` : '<span class="muted">—</span>'}</td>
-      </tr>`;
-    }).join("") || `<tr><td colspan="9" class="muted">Add trainees first.</td></tr>`;
+    if(SESSION?.role!=='instructor')return;
+    const select=document.getElementById('evalPracticalSelect'),no=select.value;
+    if(this.sameContext()&&this._dirty&&!confirm('Discard unsaved marks and load this practical?')){select.value=this._loadedNo;return;}
+    const body=document.getElementById('evalTableBody');body.replaceChildren();this._context=this.context();this._loadedNo=no;this._dirty=false;
+    this._marksSnapshot=JSON.stringify(DATA.marks[no]||{});
+    const records=Reports.sortedTrainees();this._traineeSnapshot=JSON.stringify(records.map(t=>t.id));
+    const cell=(row,text)=>{const td=document.createElement('td');if(text!==undefined)td.textContent=String(text??'');row.append(td);return td;};
+    records.forEach((t,index)=>{
+      const row=document.createElement('tr');row.dataset.trainee=t.id;const marks=DATA.marks[no]?.[t.id]||{},sub=DATA.submissions[no]?.[t.id];
+      cell(row,index+1);cell(row,t.roll);cell(row,t.name);
+      for(const [key,max] of CRITERIA){const input=document.createElement('input');input.type='number';input.min=0;input.max=max;input.step='1';input.value=marks[key]??'';input.id=`ev-${t.id}-${key}`;input.dataset.key=key;input.setAttribute('aria-label',`${t.roll} ${t.name} ${key} out of ${max}`);input.addEventListener('input',()=>{this._dirty=true;this.recalc(t.id);});cell(row).append(input);}
+      const total=cell(row,marks.total??0);total.id=`ev-${t.id}-total`;const submission=cell(row,'—');
+      try{const url=new URL(sub?.link);if(url.protocol==='https:'&&!url.username&&!url.password){const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View submission';submission.replaceChildren(link);}}catch(e){}
+      body.append(row);
+    });
+    if(!records.length){const row=document.createElement('tr');cell(row,'Add trainees first.').colSpan=11;body.append(row);}
   },
   recalc(traineeId){
-    let total = 0;
-    CRITERIA.forEach(([key])=>{
-      const el = document.getElementById(`ev-${traineeId}-${key}`);
-      total += Number(el.value)||0;
-    });
-    document.getElementById(`ev-${traineeId}-total`).textContent = total;
+    let total=0;for(const [key] of CRITERIA)total+=Number(document.getElementById(`ev-${traineeId}-${key}`)?.value)||0;
+    const cell=document.getElementById(`ev-${traineeId}-total`);if(cell)cell.textContent=total;
   },
   saveGrid(){
-    const no = document.getElementById("evalPracticalSelect").value;
-    const rec = {};
-    document.querySelectorAll("#evalTableBody tr").forEach(row=>{
-      const id = row.dataset.trainee;
-      if(!id) return;
-      const entry = {};
-      let total=0;
-      CRITERIA.forEach(([key])=>{
-        const val = Number(document.getElementById(`ev-${id}-${key}`).value)||0;
-        entry[key]=val; total+=val;
-      });
-      entry.total = total;
-      rec[id]=entry;
-    });
-    DATA.marks[no] = rec;
-    saveData();
-    alert("Marks saved for practical "+no);
-    Trainees.render(); Dashboard.render();
+    if(SESSION?.role!=='instructor')return;
+    const no=document.getElementById('evalPracticalSelect').value;
+    if(!this.sameContext()||no!==this._loadedNo||JSON.stringify(DATA.marks[no]||{})!==this._marksSnapshot||JSON.stringify(Reports.sortedTrainees().map(t=>t.id))!==this._traineeSnapshot){alert('The workspace, practical, trainees or saved marks changed. Reload the grid before saving.');return;}
+    if(!DATA.practicals.some(p=>String(p.no)===no)){alert('Select a valid practical.');return;}
+    const rec={};
+    for(const row of document.querySelectorAll('#evalTableBody tr[data-trainee]')){
+      const id=row.dataset.trainee,entry={};let total=0;
+      for(const [key,max] of CRITERIA){const input=document.getElementById(`ev-${id}-${key}`),val=input.value===''?0:Number(input.value);if(!Number.isInteger(val)||val<0||val>max){alert(`Enter ${key} marks from 0 to ${max}.`);input.focus();return;}entry[key]=val;total+=val;}
+      entry.total=total;rec[id]=entry;
+    }
+    DATA.marks[no]=rec;saveData();this._marksSnapshot=JSON.stringify(rec);this._dirty=false;
+    alert('Marks saved for practical '+no);Trainees.render();Dashboard.render();
   },
   studentSubmit(){
     const no = document.getElementById("studentSubmitSelect").value;
@@ -3372,12 +6533,13 @@ const Reports = {
     Reports.doPrint(html);
   },
   printSplitUp(){
-    const rows = Schedule.buildRows();
-    if(!rows.length){ alert("No schedule yet — use 'Use Official 2026-27 Calendar' or Generate an alternate schedule first."); return; }
+    const rows = Schedule.rowsForPrint?Schedule.rowsForPrint():Schedule.buildRows();
+    if(!rows.length){ alert('No schedule yet. Create a complete training plan or generate an alternate schedule first.'); return; }
+    const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const trs = rows.map(r=>`<tr class="${r.holiday?'splitup-holiday':''}">
-      <td>${r.date}</td><td>${r.day}</td><td>${r.week}</td>
-      <td class="splitup-practical">${r.holiday? '<b>HOLIDAY — '+r.label+'</b>' : (r.practical||'—')}</td>
-      <td class="splitup-theory">${r.holiday? '<b>HOLIDAY — '+r.label+'</b>' : (r.theory||'—')}</td></tr>`).join("");
+      <td>${esc(r.date)}</td><td>${esc(r.day)}</td><td>${esc(r.week)}</td>
+      <td class="splitup-practical">${r.holiday? '<b>HOLIDAY — '+esc(r.label)+'</b>' : esc(r.practical||'—')}</td>
+      <td class="splitup-theory">${r.holiday? '<b>HOLIDAY — '+esc(r.label)+'</b>' : esc(r.theory||'—')}</td></tr>`).join("");
     const html = `<style>
       @page{size:A4 landscape;margin:8mm}
       @media print{
@@ -3401,8 +6563,8 @@ const Reports = {
         #printArea .splitup-print .sign-block{font-size:8.5px;margin-top:28px}
       }
     </style>
-    <div class="splitup-print">
-      ${Reports.header("Split-up Syllabus (Week-wise)")}
+    <div class="splitup-print report-splitup">
+      ${Reports.header("Split-up Syllabus"+(Schedule.printCaption?" — "+Schedule.printCaption():" (Day-wise)"))}
       <table class="print-table splitup-table"><thead><tr><th>Date</th><th>Day</th><th>Week</th><th>Trade Practical</th><th>Trade Theory</th></tr></thead>
       <tbody>${trs}</tbody></table>${Reports.signBlock()}
     </div>`;
@@ -3490,13 +6652,16 @@ const UniversalSyllabus = {
     if(!file){this.status('Please select a syllabus file first.','error');return;}
     this.status('Reading and analyzing '+file.name+' …');
     try{
-      const text=await this.extractText(file);
+      let reviewed=null;
+      if(/\.xlsx?$/i.test(file.name) && window.InstructorTemplates){reviewed=await window.InstructorTemplates.parseFile(file);}
+      const text=reviewed?'':await this.extractText(file);
       const trade=(document.getElementById('uTrade').value||this.detectTrade(text)||file.name.replace(/\.[^.]+$/,'')).trim();
       document.getElementById('uTrade').value=trade;
       this.state.trade=trade; this.state.sourceName=file.name; this.state.analyzedAt=new Date().toISOString();
-      this.state.items=this.classifyLines(text);
+      this.state.items=reviewed?reviewed.items:this.classifyLines(text);
       this.renderPreview();
-      this.status(`Analysis complete: ${this.state.items.length} syllabus items found. Review them before generating the calendar.`,'ok');
+      if(reviewed)this.status('Excel template validated. Review the Theory and Practical items; nothing has been saved to the register.','ok');
+      if(!reviewed)this.status(`Analysis complete: ${this.state.items.length} syllabus items found. Review them before generating the calendar.`,'ok');
     }catch(e){console.error(e);this.status('Could not read this file: '+(e.message||e),'error');}
   },
   async extractText(file){
@@ -3540,14 +6705,14 @@ const UniversalSyllabus = {
       if(raw.length<8 || /^(contents|syllabus|curriculum|page|index|unit|module|learning outcomes?)$/i.test(raw)) continue;
       const nm=raw.match(numberRe); const title=(nm?nm[2]:raw).trim();
       if(title.length<10 || /^\d+$/.test(title)) continue;
-      const hm=raw.match(hourRe); const hours=hm?Math.max(1,Math.round(parseFloat(hm[1]))):1;
+      const hm=raw.match(hourRe); const hours=hm?parseFloat(hm[1]):'';
       let type='theory', confidence=0.58;
       if(practicalWords.test(title) && !theoryWords.test(title)){type='practical';confidence=0.84;}
       else if(theoryWords.test(title)){type='theory';confidence=0.78;}
       else if(/practical|exercise|job|task|activity|demonstration/i.test(raw)){type='practical';confidence=0.74;}
       // Avoid obvious page/table noise.
       if(/^(note|remarks|reference|assessment|duration|total hours?)\b/i.test(title)) continue;
-      seq++; items.push({id:'u'+Date.now()+'_'+seq,seq,type,module,title,hours,confidence});
+      seq++; items.push({id:'u'+Date.now()+'_'+seq,seq,no:nm?nm[1]:'',type,module,title,hours,confidence});
     }
     // De-duplicate near-identical lines while retaining first occurrence.
     const seen=new Set(); return items.filter(x=>{const k=x.type+'|'+x.title.toLowerCase().replace(/\W+/g,' ');if(seen.has(k))return false;seen.add(k);return true;}).slice(0,1000);
@@ -3556,7 +6721,7 @@ const UniversalSyllabus = {
     const body=document.getElementById('uPreviewBody'); if(!body)return;
     const items=this.state.items;
     document.getElementById('uCounts').textContent=`${items.filter(x=>x.type==='practical').length} practical · ${items.filter(x=>x.type==='theory').length} theory · ${items.reduce((s,x)=>s+x.hours,0)} hrs detected`;
-    body.innerHTML=items.map((x,i)=>`<tr><td>${i+1}</td><td><select onchange="UniversalSyllabus.updateItem(${i},'type',this.value)"><option value="theory" ${x.type==='theory'?'selected':''}>Theory</option><option value="practical" ${x.type==='practical'?'selected':''}>Practical</option></select></td><td><input value="${this.esc(x.module)}" onchange="UniversalSyllabus.updateItem(${i},'module',this.value)" style="min-width:150px"></td><td style="text-align:left"><textarea rows="2" onchange="UniversalSyllabus.updateItem(${i},'title',this.value)" style="min-width:260px">${this.esc(x.title)}</textarea></td><td><input type="number" min="0.5" step="0.5" value="${x.hours}" onchange="UniversalSyllabus.updateItem(${i},'hours',this.value)" style="width:75px"></td><td>${Math.round(x.confidence*100)}% <button class="btn ghost small" onclick="UniversalSyllabus.removeItem(${i})">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No syllabus items detected yet.</td></tr>';
+    body.innerHTML=items.map((x,i)=>`<tr><td>${i+1}</td><td><input aria-label="Topic source number" value="${this.esc(x.sourceNo||String(x.seq||i+1))}" onchange="UniversalSyllabus.updateItem(${i},'sourceNo',this.value)" style="width:95px"></td><td><select onchange="UniversalSyllabus.updateItem(${i},'type',this.value)"><option value="theory" ${x.type==='theory'?'selected':''}>Theory</option><option value="practical" ${x.type==='practical'?'selected':''}>Practical</option></select></td><td><input value="${this.esc(x.module)}" onchange="UniversalSyllabus.updateItem(${i},'module',this.value)" style="min-width:150px"></td><td style="text-align:left"><textarea rows="2" onchange="UniversalSyllabus.updateItem(${i},'title',this.value)" style="min-width:260px">${this.esc(x.title)}</textarea></td><td><input type="number" min="0.5" step="0.5" value="${x.hours}" onchange="UniversalSyllabus.updateItem(${i},'hours',this.value)" style="width:75px"></td><td>${Math.round(x.confidence*100)}% <button class="btn ghost small" onclick="UniversalSyllabus.removeItem(${i})">✕</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted">No syllabus items detected yet.</td></tr>';
   },
   updateItem(i,key,value){const x=this.state.items[i];if(!x)return;if(key==='hours')value=Math.max(0.5,Number(value)||1);x[key]=value;x.confidence=Math.min(Number(x.confidence)||0.7,0.95);document.getElementById('uCounts').textContent=`${this.state.items.filter(x=>x.type==='practical').length} practical · ${this.state.items.filter(x=>x.type==='theory').length} theory · ${this.state.items.reduce((sum,x)=>sum+Number(x.hours||0),0)} hrs detected`;},
   removeItem(i){this.state.items.splice(i,1);this.state.items.forEach((x,j)=>x.seq=j+1);this.renderPreview();},
@@ -3575,103 +6740,34 @@ const UniversalSyllabus = {
   isSecondOrFourthSaturday(date){
     if(date.getDay()!==6)return false; const n=Math.floor((date.getDate()-1)/7)+1; return n===2||n===4;
   },
-  generateCalendar(){
-    if(!this.state.items.length){this.status('Analyze a syllabus before generating the calendar.','error');return;}
-    const start=document.getElementById('uStart').value, end=document.getElementById('uEnd').value;
-    if(!start||!end||start>end){this.status('Please enter a valid session start and end date.','error');return;}
-    const hoursPerDay=Math.max(1,Number(document.getElementById('uHours')?.value)||7);
-    const theoryHoursPerDay=Math.max(0,Math.min(hoursPerDay,Number(document.getElementById('uTheoryHours')?.value)||1));
-    const workdays=[...document.querySelectorAll('#uDays input:checked')].map(x=>Number(x.value));
-    const holidayMap=new Map(this.parseHolidayText(document.getElementById('uHolidays')?.value||'').map(x=>[x.date,x.label]));
-    if(document.getElementById('uUseExistingHolidays')?.checked && typeof DATA!=='undefined') (DATA.holidays||[]).forEach(h=>{if(h?.date&&!holidayMap.has(h.date))holidayMap.set(h.date,h.label||'Institute holiday');});
-    const altSat=!!document.getElementById('uAltSat')?.checked;
-    const pr=this.state.items.filter(x=>x.type==='practical'), th=this.state.items.filter(x=>x.type==='theory');
-    let pi=0,ti=0,pRemain=pr[0]?Number(pr[0].hours)||1:0,tRemain=th[0]?Number(th[0].hours)||1:0;
-    let date=new Date(start+'T00:00:00'), rows=[], safety=0;
-    const allocate=(list,kind,cap)=>{
-      let idx=kind==='practical'?pi:ti, remain=kind==='practical'?pRemain:tRemain, used=0, parts=[];
-      while(cap>0.0001 && idx<list.length){
-        if(remain<=0) remain=Math.max(.5,Number(list[idx].hours)||1);
-        const take=Math.min(cap,remain); parts.push({seq:list[idx].seq,title:list[idx].title,hours:Math.round(take*100)/100,module:list[idx].module||'General'}); used+=take; cap-=take; remain-=take;
-        if(remain<=0.0001){idx++; remain=idx<list.length?Math.max(.5,Number(list[idx].hours)||1):0;}
+  validateIdentifiers(){
+    const ids=new Set();
+    for(const item of this.state.items){
+      const number=String(item.sourceNo||item.seq||'').trim(),type=item.type;
+      if(!number||!['practical','theory'].includes(type)){
+        this.status('Each topic needs a valid number and a Theory or Practical type.','error');return false;
       }
-      if(kind==='practical'){pi=idx;pRemain=remain;}else{ti=idx;tRemain=remain;}
-      return {parts,used};
-    };
-    while(date.toISOString().slice(0,10)<=end && safety++<5000){
-      const iso=date.toISOString().slice(0,10), dow=date.getDay();
-      let holidayLabel=holidayMap.get(iso)||'';
-      if(!holidayLabel && altSat && this.isSecondOrFourthSaturday(date)) holidayLabel='2nd/4th Saturday';
-      if(!holidayLabel && !workdays.includes(dow)) holidayLabel=dow===0?'Sunday':'Non-working day';
-      if(holidayLabel){
-        rows.push({date:iso,day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow],week:this.weekLabel(date),holiday:true,label:holidayLabel,practical:'HOLIDAY — '+holidayLabel,theory:'HOLIDAY — '+holidayLabel,practicalItems:[],theoryItems:[],hours:0});
-      }else{
-        const both=pi<pr.length&&ti<th.length;
-        let tCap=both?theoryHoursPerDay:(ti<th.length?hoursPerDay:0), pCap=both?Math.max(0,hoursPerDay-tCap):(pi<pr.length?hoursPerDay:0);
-        if(both && pCap<=0 && pi<pr.length){pCap=Math.min(hoursPerDay,Math.max(.5,hoursPerDay/2));tCap=hoursPerDay-pCap;}
-        const ta=allocate(th,'theory',tCap), pa=allocate(pr,'practical',pCap);
-        const fmt=parts=>parts.map(x=>`${x.seq}. ${x.title} (${x.hours}h)`).join('; ');
-        rows.push({date:iso,day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow],week:this.weekLabel(date),holiday:false,label:'',practical:fmt(pa.parts),theory:fmt(ta.parts),practicalItems:pa.parts,theoryItems:ta.parts,hours:Math.round((pa.used+ta.used)*100)/100});
-      }
-      date.setDate(date.getDate()+1);
+      const id=type+'|'+number.toLowerCase();
+      if(ids.has(id)){this.status('Duplicate '+type+' number '+number+'. Correct it before generating or saving.','error');return false;}
+      ids.add(id);
     }
-    this.state.calendar=rows; this.renderCalendar();
-    const working=rows.filter(r=>!r.holiday).length, holidays=rows.filter(r=>r.holiday).length;
-    this.status(`Calendar generated: ${working} working days + ${holidays} holidays/non-working days. Remaining — practical ${Math.max(0,pr.length-pi)}, theory ${Math.max(0,th.length-ti)}.`,(pi>=pr.length&&ti>=th.length)?'ok':'info');
+    return true;
+  },
+  generateCalendar(){
+    this.state.calendar=[];this.renderCalendar();
+    try{const P=window.ITISyllabusPlanning;if(!P)throw Error('Reload the planning calculator.');
+      const result=P.allocate(this.state.items,{startDate:document.getElementById('uStart').value,endDate:document.getElementById('uEnd').value,practicalHours:Number(document.getElementById('uHours').value),theoryHours:Number(document.getElementById('uTheoryHours').value),workdays:[...document.querySelectorAll('#uDays input:checked')].map(x=>Number(x.value)),alternateSaturdays:!!document.getElementById('uAltSat')?.checked,includeExistingHolidays:!!document.getElementById('uUseExistingHolidays')?.checked,holidays:this.parseHolidayText(document.getElementById('uHolidays')?.value||'')},DATA.holidays||[]);
+      this.state.calendar=result.rows;this.state.summary=result.summary;this._calendarContext=typeof syllabusContext==='function'?syllabusContext():null;this._unscheduled=result.summary.practical.incompleteTopics+result.summary.theory.incompleteTopics;this.renderCalendar();
+      this.status(`Calendar calculated: ${result.summary.workingDays} working days. Remaining practical ${result.summary.practical.remainingHours}h; theory ${result.summary.theory.remainingHours}h. Review holidays for ${result.years.join(', ')} before saving.`,'ok');return true;
+    }catch(e){this.status(e.message||'Review the syllabus and daily-hour settings.','error');return false;}
   },
   renderCalendar(){
     const body=document.getElementById('uCalendarBody'); if(!body)return;
     body.innerHTML=this.state.calendar.map(r=>`<tr><td>${r.date}</td><td>${r.day}</td><td>${r.week}</td><td style="text-align:left">${this.esc(r.practical||'—')}</td><td style="text-align:left">${this.esc(r.theory||'—')}</td><td>${r.hours||'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Generate a calendar to see it here.</td></tr>';
   },
   weekLabel(d){const x=new Date(d);const day=x.getDay()||7;x.setDate(x.getDate()-day+1);return 'W'+Math.ceil((((x-new Date(x.getFullYear(),0,1))/86400000)+1)/7);},
-  applyToRegister(){
-    if(!this.state.items.length){this.status('Analyze a syllabus first.','error');return;}
-    if(SESSION.role!=='instructor'){this.status('Only the instructor can apply a new syllabus to the register.','error');return;}
-    const ps=this.state.items.filter(x=>x.type==='practical').map((x,i)=>({no:i+1,title:x.title,hours:x.hours,unit:x.module,status:'pending',doneDate:null,plannedDate:null,sequence:i+1,plan:null,materials:{pdfLink:'',youtubeLink:'',updatedDate:null}}));
-    const ts=this.state.items.filter(x=>x.type==='theory').map((x,i)=>({no:i+1,title:x.title,hours:Number(x.hours)||1,unit:x.module,status:'pending',doneDate:null,plannedDate:null,sequence:i+1,plan:null,materials:{pdfLink:'',youtubeLink:'',updatedDate:null}}));
-    const moduleMap=new Map();
-    this.state.items.forEach(x=>{const name=(x.module||'General').trim(); if(!moduleMap.has(name))moduleMap.set(name,{id:uid(),code:`M${String(moduleMap.size+1).padStart(2,'0')}`,name,hours:0,description:'Imported from '+this.state.sourceName,topics:[]}); const m=moduleMap.get(name); m.hours+=Number(x.hours)||0; m.topics.push({id:uid(),type:x.type,title:x.title,hours:x.hours,sequence:m.topics.length+1});});
-    if(!confirm(`Replace the current register syllabus with ${ps.length} practicals and ${ts.length} theory topics for ${this.state.trade||'this trade'}?\n\nYour trainee, attendance and other records will remain.`))return;
-    DATA.meta.trade=this.state.trade||DATA.meta.trade; DATA.meta.officialPlanPack=/desktop publishing|dtpo|\bdtp\b/i.test(DATA.meta.trade||'')?'DTPO':'NONE'; DATA.practicals=ps; DATA.theory=ts; DATA.modules=[...moduleMap.values()]; DATA.meta.tradeSource=this.state.sourceName; DATA.meta.syllabusImportedAt=todayISO();
-    saveData();
-    Practicals.render(); Theory.render(); Schedule.render(); Dashboard.render(); if(typeof InstructorAI!=='undefined'){InstructorAI.refreshTopicPicker();InstructorAI.renderToday();}
-    document.getElementById('brandSub').textContent=DATA.meta.institute;
-    document.getElementById('heroSub').textContent=`${DATA.meta.trade} — ${DATA.meta.batch} · ${DATA.meta.institute}`;
-    this.status('Syllabus applied to the main register. Generate the alternate schedule from Split-up Syllabus if you want those dates there too.','ok');
-    alert('Syllabus applied successfully.');
-  },
-  createCompletePlan(){
-    if(!this.state.items.length){this.status('Analyze a syllabus first.','error');return;}
-    if(SESSION?.role!=='instructor'){this.status('Only the instructor can create the complete training plan.','error');return;}
-    if(!this.state.calendar.length){ this.generateCalendar(); if(!this.state.calendar.length){return;} }
-    const start=document.getElementById('uStart').value, end=document.getElementById('uEnd').value;
-    const rows=this.state.calendar.filter(r=>r.hours>0 && !r.holiday);
-    if(!confirm(`Create the complete ${this.state.trade||'trade'} training plan?\n\nThis will create modules, theory/practical records and planned dates. Existing trainee and attendance records will remain.`)) return;
-    const ps=this.state.items.filter(x=>x.type==='practical').map((x,i)=>({no:i+1,title:x.title,hours:x.hours,unit:x.module,status:'pending',doneDate:null,plannedDate:null,sequence:i+1,plan:null,materials:{pdfLink:'',youtubeLink:'',updatedDate:null}}));
-    const ts=this.state.items.filter(x=>x.type==='theory').map((x,i)=>({no:i+1,title:x.title,hours:Number(x.hours)||1,unit:x.module,status:'pending',doneDate:null,plannedDate:null,sequence:i+1,plan:null,materials:{pdfLink:'',youtubeLink:'',updatedDate:null}}));
-    // Assign practical dates from generated calendar rows.
-    const prRows=rows.filter(r=>(r.practicalItems||[]).length || (r.practical && r.practical!=='—'));
-    const thRows=rows.filter(r=>(r.theoryItems||[]).length || (r.theory && r.theory!=='—'));
-    ps.forEach(p=>{const row=prRows.find(r=>(r.practicalItems||[]).some(x=>Number(x.seq)===Number(p.sequence)) || String(r.practical||'').startsWith(`${p.sequence}. `)); if(row)p.plannedDate=row.date;});
-    ts.forEach(t=>{const row=thRows.find(r=>(r.theoryItems||[]).some(x=>Number(x.seq)===Number(t.sequence)) || String(r.theory||'').startsWith(`${t.sequence}. `)); if(row)t.plannedDate=row.date;});
-    const moduleMap=new Map();
-    this.state.items.forEach(x=>{const name=(x.module||'General').trim(); if(!moduleMap.has(name))moduleMap.set(name,{id:uid(),code:`M${String(moduleMap.size+1).padStart(2,'0')}`,name,hours:0,description:'Imported from '+this.state.sourceName,topics:[]}); const m=moduleMap.get(name); m.hours+=Number(x.hours)||0; m.topics.push({id:uid(),type:x.type,title:x.title,hours:Number(x.hours)||1,sequence:m.topics.length+1});});
-    DATA.meta.trade=this.state.trade||DATA.meta.trade;
-    DATA.meta.officialPlanPack=/desktop publishing|dtpo|\bdtp\b/i.test(DATA.meta.trade||'')?'DTPO':'NONE';
-    DATA.meta.tradeSource=this.state.sourceName;
-    DATA.meta.syllabusImportedAt=todayISO();
-    DATA.meta.trainingPlan={createdAt:new Date().toISOString(),startDate:start,endDate:end,hoursPerDay:Number(document.getElementById('uHours').value)||7,theoryHoursPerDay:Number(document.getElementById('uTheoryHours')?.value)||1,calendarRows:this.state.calendar.length,dayPlan:this.state.calendar};
-    this.state.calendar.filter(r=>r.holiday).forEach(r=>{if(!DATA.holidays.some(h=>h.date===r.date))DATA.holidays.push({date:r.date,label:r.label||'Holiday'});});
-    DATA.holidays.sort((a,b)=>a.date.localeCompare(b.date));
-    DATA.practicals=ps; DATA.theory=ts; DATA.modules=[...moduleMap.values()];
-    DATA.practicals.forEach(p=>{if(p.plannedDate){const d=new Date(p.plannedDate+'T00:00:00'); p.week=this.weekLabel(d);}});
-    DATA.theory.forEach(t=>{if(t.plannedDate){const d=new Date(t.plannedDate+'T00:00:00'); t.week=this.weekLabel(d);}});
-    saveData(); Practicals.render(); Theory.render(); Schedule.render(); Dashboard.render(); if(typeof InstructorAI!=='undefined'){InstructorAI.refreshTopicPicker();InstructorAI.renderToday();} if(typeof ModuleManager!=='undefined')ModuleManager.refresh();
-    document.getElementById('brandSub').textContent=DATA.meta.institute;
-    document.getElementById('heroSub').textContent=`${DATA.meta.trade} — ${DATA.meta.batch} · ${DATA.meta.institute}`;
-    this.status(`Complete training plan created: ${DATA.modules.length} modules, ${ps.length} practicals, ${ts.length} theory topics and ${this.state.calendar.length} calendar rows.`, 'ok');
-    alert('Complete training plan created successfully. Open Module Manager, Practicals, Theory and Split-up Syllabus to review it.');
-  },
+  applyToRegister(){return this.createCompletePlan();},
+  createCompletePlan(){this.status('Sign in to the secure V15 Instructor workspace to save a reviewed year-plan revision. Preview and printing do not require an AI key.','error');},
   exportJSON(){
     if(!this.state.items.length){this.status('Nothing to export yet.','error');return;}
     const out={trade:this.state.trade,source:this.state.sourceName,analyzedAt:this.state.analyzedAt,items:this.state.items,calendar:this.state.calendar};
@@ -3701,3 +6797,9 @@ const UniversalSyllabus = {
 // The original app binds the tab events during App.init(). Add a second listener for the new module.
 document.addEventListener('DOMContentLoaded',()=>{UniversalSyllabus.init(); if(typeof ModuleManager!=='undefined') ModuleManager.refresh();});
 
+
+// The Instructor import adapter accesses lexical records without exposing DATA publicly.
+if(window.TraineeBulkImport)window.TraineeBulkImport.bind({
+  data:()=>DATA,role:()=>SESSION?.role,id:()=>uid(),save:()=>saveData(),
+  refresh:()=>{Trainees.render();Evaluation.populateSelects();Reports.populateSelects();Leave.populateSelects();}
+});
