@@ -3735,6 +3735,1111 @@ const DTPO_NIMI_EXPANDED_GUIDES_2022 = Object.freeze({
     "viva": "Why do publication standards vary? Different types of publications have different production and quality requirements."
   }
 });
+// Original theory study guides based on the supplied NIMI 2022 professional knowledge syllabus and DTPO lesson plan sequence.
+const DTPO_THEORY_STUDY_GUIDES_2022 = Object.freeze({
+  "1": {
+    "title": "Computer fundamentals and workshop safety",
+    "points": [
+      "A computer accepts input, processes instructions, stores information and presents output. The CPU contains control and arithmetic/logic functions; memory holds working information.",
+      "Keep liquids away from electrical equipment, avoid loose cables, maintain good posture and switch off/unplug equipment before authorised maintenance. Mandatory signs are generally blue, prohibitions red, warnings yellow and safe-condition signs green.",
+      "Water, foam, CO2 and dry powder extinguishers serve different fire types. Read the extinguisher label and follow the institute's emergency procedure; never use water on energised electrical equipment. Raise the alarm and evacuate if unsafe."
+    ],
+    "example": "Example: scanning a photo is input, adjusting it is processing and printing it is output.",
+    "qa": [
+      [
+        "Name four basic computer functions.",
+        "Input, processing, storage and output."
+      ],
+      [
+        "Which extinguisher should be considered for energised electrical equipment?",
+        "Use an appropriately rated extinguisher such as CO2, following local training and the label; never water."
+      ]
+    ]
+  },
+  "2": {
+    "title": "Scope of DTPO, hardware and software",
+    "points": [
+      "Desktop publishing combines text, illustration and page layout to produce documents for print or digital distribution. Typical work includes books, brochures, advertisements, packaging and newsletters.",
+      "Hardware is the physical equipment: motherboard, processor, RAM, monitor, storage, keyboard, mouse and printer. Software is the set of instructions that controls the equipment or performs a task.",
+      "System software such as an operating system manages resources; application software such as Word or InDesign performs user tasks. Input, processing, storage and output devices work together."
+    ],
+    "example": "Example: a brochure designer uses InDesign (application), Windows (system software) and a printer (hardware).",
+    "qa": [
+      [
+        "What is hardware?",
+        "The physical parts of a computer system."
+      ],
+      [
+        "Give two fields where DTPO skills are useful.",
+        "Printing and publishing; advertising and graphic design are also examples."
+      ]
+    ]
+  },
+  "3": {
+    "title": "Motherboard components and processors",
+    "points": [
+      "The motherboard is the main circuit board that connects processing, memory, storage and expansion hardware. The CPU socket accepts a compatible processor; DIMM slots accept compatible RAM.",
+      "PCIe connects expansion devices such as graphics cards; SATA and M.2 interfaces connect compatible storage. Power connectors supply the board and CPU, and firmware (BIOS/UEFI) initialises hardware during startup.",
+      "The processor executes program instructions. Clock speed, core count, architecture and cache affect performance together; a faster clock alone does not guarantee faster work. Intel Core and AMD Ryzen are examples of processor families."
+    ],
+    "example": "Example: additional compatible RAM can improve work with large layered images when memory is the bottleneck.",
+    "qa": [
+      [
+        "What is the CPU socket?",
+        "The connection on a motherboard for a compatible processor."
+      ],
+      [
+        "What is the role of firmware?",
+        "Initialise hardware and begin the startup process."
+      ]
+    ]
+  },
+  "4": {
+    "title": "Input and output devices",
+    "points": [
+      "Input devices provide information or commands to the computer: keyboard, mouse, scanner, microphone and camera. Output devices present processed results: monitor, printer, speakers and projector.",
+      "A scanner converts physical pages or photographs into digital images. Optical resolution, colour depth and scan area influence the captured result. A monitor's resolution and colour behaviour influence how designs are reviewed.",
+      "Printers produce physical output; print technology, media support, dots per inch and colour consistency affect results. A touchscreen can function as both input and output."
+    ],
+    "example": "Example: scan a photograph, edit on the monitor and print a proof before final production.",
+    "qa": [
+      [
+        "Is a scanner an input or output device?",
+        "Input."
+      ],
+      [
+        "What does DPI mean?",
+        "Dots per inch, commonly used in printing and scanner specifications."
+      ]
+    ]
+  },
+  "5": {
+    "title": "Windows accessories",
+    "points": [
+      "Windows includes small utilities for common tasks. Notepad is useful for plain text and source snippets; WordPad, on older supported installations, provides simple rich-text editing.",
+      "Paint is a basic raster drawing and image-editing tool. Calculator performs arithmetic and other supported calculations. Snipping Tool captures a region or window of the screen.",
+      "File Explorer organises files and folders; search locates apps and documents. Accessory availability and menus depend on the Windows version, so use the corresponding installed tool."
+    ],
+    "example": "Example: capture a screenshot for a practical record, crop it in Paint and add it to a Word report.",
+    "qa": [
+      [
+        "Which accessory creates plain text?",
+        "Notepad."
+      ],
+      [
+        "Which utility captures part of the screen?",
+        "Snipping Tool."
+      ]
+    ]
+  },
+  "6": {
+    "title": "Document file features",
+    "points": [
+      "A word-processing document stores text together with formatting and layout, unlike plain text. It can contain images, tables, headers, footers and page numbers.",
+      "Character formatting controls fonts, emphasis and colour. Paragraph formatting controls alignment, indentation and spacing. Styles make repeated formatting consistent.",
+      "Common editable formats include DOCX, DOC, RTF and ODT; PDF is useful for distributing a fixed-layout output. Features may differ when saving between formats."
+    ],
+    "example": "Example: prepare an admission letter as DOCX, then export a PDF for distribution.",
+    "qa": [
+      [
+        "Which Word format is normally editable?",
+        "DOCX."
+      ],
+      [
+        "What is the purpose of a paragraph style?",
+        "To apply consistent reusable paragraph formatting."
+      ]
+    ]
+  },
+  "7": {
+    "title": "Text file versus document file",
+    "points": [
+      "A plain text file stores characters without embedded font styles, layout or pictures. TXT is a common extension; CSV uses delimited text to represent records.",
+      "A word-processing document stores content plus formatting, page structure and possibly images. DOCX supports rich content and is generally larger than a comparable plain-text file.",
+      "Text files are useful for logs, simple data and source code. Documents are useful for letters and formatted reports. Preserve the editable original when converting between formats."
+    ],
+    "example": "Example: a trainee list can be stored in CSV, but a formatted joining letter is better saved as DOCX.",
+    "qa": [
+      [
+        "Does TXT preserve bold or font colour?",
+        "No."
+      ],
+      [
+        "Why choose DOCX for a letter?",
+        "It supports page layout and rich formatting."
+      ]
+    ]
+  },
+  "8": {
+    "title": "Image files and BMP",
+    "points": [
+      "A bitmap or raster image is a grid of pixels. Pixel dimensions describe its digital size; PPI describes pixel density at a chosen physical size. Enlarging without adequate source resolution may reveal pixelation.",
+      "BMP commonly stores uncompressed pixel data and can be large. JPEG usually uses lossy compression and suits photographs; PNG offers lossless compression and can preserve transparency.",
+      "GIF supports a limited palette and simple animation; TIFF supports several storage options and is widely used in image and print workflows. Choose format by output, transparency and quality needs."
+    ],
+    "example": "Example: use transparent PNG for a screen logo and a suitable high-resolution TIFF or JPEG for a photograph, following print specifications.",
+    "qa": [
+      [
+        "Which format commonly preserves transparent backgrounds?",
+        "PNG."
+      ],
+      [
+        "Why can repeated JPEG saving reduce quality?",
+        "Its lossy compression can discard image detail."
+      ]
+    ]
+  },
+  "9": {
+    "title": "Typing tutor and touch typing",
+    "points": [
+      "A typing tutor develops accuracy, speed and keyboard familiarity through guided lessons, repeated drills and timed tests. WPM measures typing speed and accuracy records correct input.",
+      "The home row is ASDF for the left hand and JKL; for the right; raised marks on F and J help position index fingers without looking. Use the opposite hand's Shift key for capitals where appropriate.",
+      "Practise letters, numbers and punctuation progressively. Maintain relaxed shoulders, supported feet and neutral wrists; prioritise accuracy before speed. Review common errors and repeat targeted exercises."
+    ],
+    "example": "Example: compare a timed test before and after practising difficult keys.",
+    "qa": [
+      [
+        "What does WPM stand for?",
+        "Words per minute."
+      ],
+      [
+        "Why practise the home row?",
+        "It provides a consistent finger reference for touch typing."
+      ]
+    ]
+  },
+  "10": {
+    "title": "MS Office and Word interface",
+    "points": [
+      "Microsoft Office includes Word for documents, Excel for spreadsheets and PowerPoint for presentations. Word is used to create, edit, format and print text-rich documents.",
+      "The title bar identifies the document; Ribbon tabs group commands; Quick Access Toolbar offers frequent controls; document area displays content and status bar reports information such as page count.",
+      "Use File > New to create a document, File > Save As to name it, and File > Print to preview/select printer settings. Home handles basic formatting; Insert adds objects; Layout changes page setup."
+    ],
+    "example": "Example: prepare a letter with an inserted logo, save it as DOCX and preview before printing.",
+    "qa": [
+      [
+        "What is the Ribbon?",
+        "A tabbed collection of related commands."
+      ],
+      [
+        "Which application handles spreadsheets?",
+        "Microsoft Excel."
+      ]
+    ]
+  },
+  "11": {
+    "title": "Creating, saving and printing documents",
+    "points": [
+      "A new document may begin with a blank page or a template. Enter content, choose appropriate page dimensions and apply a consistent heading and body style.",
+      "Save updates the current document; Save As creates a separately named file or format. Choose an organised folder, descriptive filename and correct extension.",
+      "Print Preview shows pagination and layout before printing. Choose the correct printer, paper size, orientation, copies and page range; check the physical proof if needed."
+    ],
+    "example": "Example: save an editable report as DOCX and export a separate PDF, then print only the required pages.",
+    "qa": [
+      [
+        "What is the difference between Save and Save As?",
+        "Save updates the current file; Save As allows a new name, location or format."
+      ],
+      [
+        "Why use Print Preview?",
+        "To check layout, page range and scaling before printing."
+      ]
+    ]
+  },
+  "12": {
+    "title": "Fonts, colour, formatting and tables",
+    "points": [
+      "A font is a particular representation of a typeface. Size, weight, italic treatment and colour create visual hierarchy. Use readable combinations and sufficient contrast.",
+      "Character formatting changes selected text; paragraph formatting sets alignment, spacing and indents. Styles organise headings and body text consistently across a document.",
+      "Tables organise data into rows, columns and cells. Use suitable column widths, header formatting, borders and alignment; avoid excessive decorative elements."
+    ],
+    "example": "Example: create a timetable using bold headings, a consistent colour scheme and aligned table cells.",
+    "qa": [
+      [
+        "What is character formatting?",
+        "Formatting applied to individual characters or selected text."
+      ],
+      [
+        "What is the intersection of a row and column called?",
+        "A cell."
+      ]
+    ]
+  },
+  "13": {
+    "title": "Styles and mail merge",
+    "points": [
+      "A style stores reusable formatting attributes. Paragraph styles apply to whole paragraphs, while character styles affect selected text. Changing a style can update all text using it.",
+      "Create or modify styles in Word's Styles controls and save them in an appropriate document/template for reuse. Consistent style names help maintain hierarchy.",
+      "Mail merge combines a main document with a structured recipient list. Merge fields represent columns such as Name or Address; preview records before generating personalised letters, labels or envelopes."
+    ],
+    "example": "Example: generate individual certificates from a single layout and an authorised list of trainee names.",
+    "qa": [
+      [
+        "What is a merge field?",
+        "A placeholder replaced with a value from the data source."
+      ],
+      [
+        "Why use styles instead of manually formatting every heading?",
+        "They maintain consistency and simplify revisions."
+      ]
+    ]
+  },
+  "14": {
+    "title": "Excel formulas, functions and spreadsheet links",
+    "points": [
+      "A workbook contains worksheets with rows, columns and cells; a cell reference such as B2 identifies a location. Formulas begin with = and calculate using values or references.",
+      "Functions are built-in operations: SUM adds, AVERAGE finds the mean, IF selects between outcomes and AND tests multiple conditions. Relative references change on copying; absolute references such as $B$2 remain fixed.",
+      "Sorting changes record order, filtering limits visible records, conditional formatting highlights values meeting rules and Freeze Panes keeps headers visible. Cross-sheet links such as =Sheet2!B2 reference another sheet."
+    ],
+    "example": "Example: =SUM(B2:F2) totals five assessment values, while =IF(G2>=60,\"Pass\",\"Review\") illustrates a sample rule, not an official pass criterion.",
+    "qa": [
+      [
+        "Which symbol starts an Excel formula?",
+        "=."
+      ],
+      [
+        "What does conditional formatting do?",
+        "Changes cell appearance according to defined rules."
+      ]
+    ]
+  },
+  "15": {
+    "title": "PowerPoint presentations",
+    "points": [
+      "PowerPoint organises information into slides. Themes define visual appearance and layouts arrange placeholders for headings, text and other content.",
+      "Insert pictures, tables, shapes or charts to communicate information clearly. Use consistent fonts, a limited colour palette, readable contrast and concise text.",
+      "Animations affect slide objects; transitions affect the change between slides. Use Animation Pane for sequencing, Slide Show for preview and Rehearse Timings for timing practice."
+    ],
+    "example": "Example: create an admission presentation with a title slide, course details, photographs and a closing slide; test transitions before showing it.",
+    "qa": [
+      [
+        "What is a transition?",
+        "An effect between slides."
+      ],
+      [
+        "What does F5 normally do in desktop PowerPoint?",
+        "Starts the slide show from the beginning."
+      ]
+    ]
+  },
+  "16": {
+    "title": "Networking models and topologies",
+    "points": [
+      "A computer network connects devices so they can exchange information and share resources such as files, printers or internet access.",
+      "In client-server networking a server provides services to clients, often allowing centralised administration. In peer-to-peer networking devices share resources directly; access control is still required.",
+      "Topology describes connection arrangement: star uses a central connection device; bus shares a common line; ring links nodes in a loop; mesh provides multiple paths. Each has different cost and fault-tolerance characteristics."
+    ],
+    "example": "Example: lab PCs connected to a central switch form a common star arrangement.",
+    "qa": [
+      [
+        "What is peer-to-peer networking?",
+        "Direct sharing between participating computers."
+      ],
+      [
+        "Which topology connects devices to a central device?",
+        "Star."
+      ]
+    ]
+  },
+  "17": {
+    "title": "LAN, MAN and WAN",
+    "points": [
+      "A local area network (LAN) connects devices in a limited area such as a room, building or campus. It can use Ethernet or Wi-Fi.",
+      "A metropolitan area network (MAN) connects networks across a metropolitan area. A wide area network (WAN) connects distant locations, often using telecommunications infrastructure.",
+      "Geographic scope, administrative responsibility, link capacity and cost distinguish these networks. The internet is a global interconnection of networks rather than a single local network."
+    ],
+    "example": "Example: the institute lab is a LAN; a network linking branches across cities is a WAN.",
+    "qa": [
+      [
+        "Expand LAN.",
+        "Local Area Network."
+      ],
+      [
+        "Which covers a larger geographic area, LAN or WAN?",
+        "WAN."
+      ]
+    ]
+  },
+  "18": {
+    "title": "Network devices, cables and wireless",
+    "points": [
+      "A modem connects suitable access technologies to a network; a hub repeats traffic to its ports; a switch forwards local frames using address information.",
+      "A router forwards packets between networks; a bridge connects network segments; a gateway provides access or translation between networks or systems.",
+      "Twisted-pair Ethernet, coaxial cable and fibre optic cable are different transmission media. Wi-Fi uses radio communications for networking; Bluetooth supports short-range device connections."
+    ],
+    "example": "Example: a switch connects lab computers and a router connects the lab network to another network.",
+    "qa": [
+      [
+        "What is the difference between a hub and a switch?",
+        "A hub repeats traffic; a switch can forward frames toward the appropriate port."
+      ],
+      [
+        "Which medium uses light signals?",
+        "Optical fibre."
+      ]
+    ]
+  },
+  "19": {
+    "title": "Internet, WWW, browsers and search",
+    "points": [
+      "The internet connects networks using common communication protocols. The World Wide Web is one service that delivers linked resources through HTTP/HTTPS.",
+      "A web browser such as Edge or Firefox requests and displays webpages. A web server receives requests and returns content. A URL identifies a resource's location.",
+      "A search engine discovers and indexes available resources and ranks results for queries. Check source credibility, permissions and date before using online information in a publication."
+    ],
+    "example": "Example: open an official syllabus webpage in a browser, using a search engine to locate it if necessary.",
+    "qa": [
+      [
+        "Is the WWW the same as the internet?",
+        "No; the web is a service running on the internet."
+      ],
+      [
+        "What is a browser?",
+        "Software for requesting and displaying web resources."
+      ]
+    ]
+  },
+  "20": {
+    "title": "DNS and email communication",
+    "points": [
+      "The Domain Name System (DNS) resolves names such as example.com to network records, including addresses. It avoids requiring users to remember numeric addresses.",
+      "An email address includes a local part and domain separated by @. SMTP handles sending/relay; IMAP synchronises mailbox contents and POP3 retrieves messages.",
+      "A clear subject, correct recipients, accurate attachments and appropriate To/Cc/Bcc use support professional communication. Verify suspicious links and avoid sending private records to unauthorised recipients."
+    ],
+    "example": "Example: send an approved design proof to a client with its version in the subject.",
+    "qa": [
+      [
+        "Expand DNS.",
+        "Domain Name System."
+      ],
+      [
+        "Which protocol is commonly used for sending email?",
+        "SMTP."
+      ]
+    ]
+  },
+  "21": {
+    "title": "Video communication and social networks",
+    "points": [
+      "Video conferencing combines microphone, camera, display and network communication. Common controls include mute, camera toggle, screen sharing and meeting chat.",
+      "Social networks support sharing content, building connections and communicating with an audience. A designer may publish a portfolio or institute-approved announcements.",
+      "Before sharing a screen, close confidential windows; verify recipients and permissions. Obtain approval for photographs and recordings and follow institute privacy rules."
+    ],
+    "example": "Example: present a brochure to an instructor via an online meeting, sharing only its design window.",
+    "qa": [
+      [
+        "Why mute when not speaking?",
+        "To reduce unwanted background noise."
+      ],
+      [
+        "What is a professional use of social networking?",
+        "Showcasing authorised portfolio work."
+      ]
+    ]
+  },
+  "22": {
+    "title": "Network security protocols",
+    "points": [
+      "Network security protects confidentiality, integrity and availability. Use strong unique credentials, authorised access, software updates and suitable backups.",
+      "HTTPS uses TLS to protect data in transit between browser and server; WPA2/WPA3 protect suitable Wi-Fi connections. A VPN may provide an encrypted tunnel; a firewall filters traffic according to rules.",
+      "Use approved networks, check website addresses, avoid untrusted downloads and never share passwords or OTPs. Encryption does not by itself guarantee a website is trustworthy."
+    ],
+    "example": "Example: share a design proof over HTTPS using restricted access rather than making a private folder public.",
+    "qa": [
+      [
+        "What does a firewall do?",
+        "Filters network traffic according to rules."
+      ],
+      [
+        "What does HTTPS protect?",
+        "Data in transit, when the connection and certificate are valid."
+      ]
+    ]
+  },
+  "23": {
+    "title": "Scanning documents in Windows",
+    "points": [
+      "A scanner converts a physical document or photograph into a digital raster image. Flatbed scanners use a glass surface; feeders support appropriate multi-page originals.",
+      "Install the compatible driver and choose the scanner in Windows Scan or an approved scanner application. Select source, resolution, colour mode and output format; preview before scanning.",
+      "Check that the entire original is captured, orientation is correct and text is readable. Save in the intended folder with a descriptive name and protect confidential documents."
+    ],
+    "example": "Example: scan an application form, review all edges and save a clearly named file.",
+    "qa": [
+      [
+        "What is the purpose of scan preview?",
+        "To check framing and settings before capture."
+      ],
+      [
+        "Name two scanner types.",
+        "Flatbed and document-feeder scanner."
+      ]
+    ]
+  },
+  "24": {
+    "title": "Scanner settings and USB/wireless printing",
+    "points": [
+      "Resolution determines captured pixel detail; colour mode may be colour, grayscale or black and white. Choose an output file format suited to the task and required quality.",
+      "A USB printer communicates through a direct cable connection. A wireless/network printer must be configured on an authorised network and added using supported discovery or address settings.",
+      "Select the correct driver, media size, quality and orientation. Scan a test or print a proof, then correct settings if output is cropped or blurred."
+    ],
+    "example": "Example: capture a photograph in colour and print a proof using matching photo-paper settings.",
+    "qa": [
+      [
+        "What is grayscale?",
+        "An image represented by shades of gray."
+      ],
+      [
+        "Why match the printer and actual paper size?",
+        "To prevent unexpected scaling or clipping."
+      ]
+    ]
+  },
+  "25": {
+    "title": "Printer settings, fax and multifunction printers",
+    "points": [
+      "Print settings include paper size/type, orientation, resolution or quality, copies, page range, colour mode and duplex options where supported.",
+      "A multifunction printer combines printing, scanning and copying, and may include fax. Traditional fax sends document image information through a telephone connection; available features depend on equipment.",
+      "Fax settings may include sender information, resolution, auto-answer and dial settings. Confirm destination and transmission status, especially for confidential documents."
+    ],
+    "example": "Example: choose duplex for a two-sided training handout, but use suitable quality and media settings for a photo print.",
+    "qa": [
+      [
+        "What is duplex printing?",
+        "Printing on both sides of a sheet."
+      ],
+      [
+        "What does a multifunction printer combine?",
+        "Multiple functions such as print, scan and copy."
+      ]
+    ]
+  },
+  "26": {
+    "title": "Benefits of Adobe InDesign",
+    "points": [
+      "InDesign is a desktop publishing and page-layout application for combining text and graphics in multi-page publications.",
+      "Text frames and threaded stories support flowing text across pages; paragraph and character styles maintain consistent typography. Parent/master pages repeat common elements such as page numbers.",
+      "Guides, margins, columns, linked graphics, swatches and preflight controls help prepare output. Export PDF for the intended print or interactive workflow, using the required settings."
+    ],
+    "example": "Example: design a multi-page institute prospectus using reusable headings and page-number layouts.",
+    "qa": [
+      [
+        "What is a parent/master page?",
+        "A reusable page layout applied to document pages."
+      ],
+      [
+        "What is threaded text?",
+        "Text flowing between linked text frames."
+      ]
+    ]
+  },
+  "27": {
+    "title": "Adobe PageMaker features",
+    "points": [
+      "PageMaker is an earlier desktop publishing application used for combining text, graphics and page layouts in publications. It is a legacy tool rather than a current publishing platform.",
+      "Its features include page setup, text placement, columns, master pages and basic typography. It supported publication production using the workflow and file formats of its era.",
+      "Modern workflows often use InDesign for more advanced typography, colour control and output. Preserve a copy of legacy documents when transferring content and check fonts and layout."
+    ],
+    "example": "Example: compare an old PageMaker newsletter with a recreated InDesign layout, checking for changed line breaks.",
+    "qa": [
+      [
+        "What type of application is PageMaker?",
+        "Desktop publishing/page layout."
+      ],
+      [
+        "What should be checked when migrating legacy layouts?",
+        "Fonts, text flow, graphics and page appearance."
+      ]
+    ]
+  },
+  "28": {
+    "title": "Font and colour schemes; InDesign versus PageMaker",
+    "points": [
+      "Typography uses typefaces, size, weight, spacing and alignment to guide reading. A colour scheme establishes a consistent set of colours; choose contrast and output-appropriate colour values.",
+      "InDesign offers extensive paragraph/character styles, linked graphics, typography controls, reusable pages, swatches and preflight workflows. PageMaker provides older basic page-layout functions.",
+      "Both can organise publication content, but they differ in supported formats, controls and compatibility. Compare features against the publication's requirements rather than relying on appearance alone."
+    ],
+    "example": "Example: create a magazine layout with consistent headline styles and controlled CMYK swatches.",
+    "qa": [
+      [
+        "Why use swatches?",
+        "To reuse and manage consistent colours."
+      ],
+      [
+        "What is preflight?",
+        "Checking a document for output-related problems before production."
+      ]
+    ]
+  },
+  "29": {
+    "title": "Comparison of InDesign versions",
+    "points": [
+      "Different software releases change available features, file compatibility, interface controls and operating-system requirements. Compare the installed release with the intended project workflow.",
+      "Compare text and typography controls, object positioning, linked graphics, colour management, export formats, preflight and collaboration options. Newer releases may improve some of these features.",
+      "Before opening newer files in older installations, verify compatibility and retain the source. Interchange formats may help but can change unsupported features, so proof the result."
+    ],
+    "example": "Example: compare a document's PDF export and text layout in two available versions and record differences.",
+    "qa": [
+      [
+        "Why retain an original INDD file before conversion?",
+        "To preserve the original editable design and recover if conversion changes it."
+      ],
+      [
+        "Does a newer file always open unchanged in an older release?",
+        "No; compatibility depends on the versions and features."
+      ]
+    ]
+  },
+  "30": {
+    "title": "System requirements for formatting software",
+    "points": [
+      "Check the specific software version's supported operating system, processor architecture, RAM, storage, display and graphics requirements before installation.",
+      "RAM supports active documents and multitasking; processor and GPU capabilities affect editing operations; storage speed and available temporary space influence large image or layout workloads.",
+      "Minimum requirements indicate basic support, not necessarily comfortable performance. Use licensed software, approved installers, updated compatible drivers and adequate storage for source files and backups."
+    ],
+    "example": "Example: a PC with insufficient memory may slow down when editing several high-resolution layered images.",
+    "qa": [
+      [
+        "Why is free storage important?",
+        "Applications need space for installed files, working data and temporary files."
+      ],
+      [
+        "Where should version-specific requirements be checked?",
+        "The software vendor's documentation."
+      ]
+    ]
+  },
+  "31": {
+    "title": "Benefits of Adobe Illustrator",
+    "points": [
+      "Illustrator is primarily a vector graphics application. Paths use anchor points and segments rather than a fixed pixel grid; vector artwork can be scaled without losing path sharpness.",
+      "Shape and Pen tools build logos and illustrations; type controls support lettering, and multiple artboards organise related designs. Fills, strokes and swatches control appearance.",
+      "The editable AI file preserves design structure; export PDF, SVG or raster formats according to intended use. Check colour, fonts and any embedded raster content when preparing print artwork."
+    ],
+    "example": "Example: design a logo once and adapt the vector artwork for a visiting card and a large banner.",
+    "qa": [
+      [
+        "Why is vector artwork useful for logos?",
+        "It scales without the pixelation of raster-only artwork."
+      ],
+      [
+        "What is an artboard?",
+        "A defined drawing/output area."
+      ]
+    ]
+  },
+  "32": {
+    "title": "Illustrator applications and software-version comparison",
+    "points": [
+      "The supplied syllabus repeats InDesign version comparison in the Illustrator unit, while the existing lesson plan uses this topic for Illustrator applications. Both are included here to support either title.",
+      "Illustrator supports logo design, typography, illustrations, vector graphics, character artwork and interface-design assets. Artboards, paths, shape tools and reusable colours help organise such designs.",
+      "Compare available InDesign releases by typography, page layout, graphic links, colour management, output compatibility and export controls. Version-specific features must be checked on the installed software."
+    ],
+    "example": "Example: create vector icons for an interface in Illustrator and compare layout/export support in the available InDesign versions.",
+    "qa": [
+      [
+        "Which application is primarily used for vector illustrations?",
+        "Adobe Illustrator."
+      ],
+      [
+        "What should be compared between InDesign versions?",
+        "Available features, output compatibility and system requirements."
+      ]
+    ]
+  },
+  "33": {
+    "title": "Illustrator application areas",
+    "points": [
+      "A logo communicates identity through a symbol or lettering; illustrations communicate a subject visually. Vector paths, shapes and controlled typography are useful for both.",
+      "Graphic design combines text, images and composition. Character design uses repeated shapes and consistent visual traits; interface design uses icons and other visual assets to support usability.",
+      "Illustrator is primarily vector-based, whereas Photoshop specialises in pixel-based image editing. Use an appropriate mix of vector and raster content, preserve editable sources and choose output formats by purpose."
+    ],
+    "example": "Example: create vector icons in Illustrator and prepare photographic images in Photoshop for a brochure.",
+    "qa": [
+      [
+        "Which design uses lettering as its main identity?",
+        "A typographic or wordmark logo."
+      ],
+      [
+        "What is Photoshop primarily used for?",
+        "Raster image editing and composition."
+      ]
+    ]
+  },
+  "34": {
+    "title": "Benefits of Photoshop and CorelDRAW",
+    "points": [
+      "Photoshop specialises in editing photographs and pixel-based compositions. Layers, selections, masks, retouching and colour adjustments support controlled changes.",
+      "CorelDRAW is primarily a vector design and page-layout application. It supports scalable shapes, node editing, typography and print-oriented workflows.",
+      "Select the tool according to the content: photographs and detailed pixel editing suit Photoshop; scalable logos, signs and many print layouts suit CorelDRAW. They can complement each other in a publication."
+    ],
+    "example": "Example: retouch a portrait in Photoshop and place the finished image in a CorelDRAW poster.",
+    "qa": [
+      [
+        "Which is primarily a raster editor?",
+        "Photoshop."
+      ],
+      [
+        "Which is suited to vector signage?",
+        "CorelDRAW."
+      ]
+    ]
+  },
+  "35": {
+    "title": "Features of Photoshop and CorelDRAW",
+    "points": [
+      "Photoshop features include pixel selections, layer masks, adjustment layers, filters, painting, cropping and retouching. PSD preserves many editable features.",
+      "CorelDRAW features include vector objects, nodes, curves, artistic and paragraph text, fills, outlines, page controls and colour management. CDR preserves the drawing's editable structure.",
+      "Both can include text and images, but their primary editing models differ. Select export format, colour profile and resolution according to final delivery."
+    ],
+    "example": "Example: use a layer mask to remove a photo background in Photoshop, then use nodes to refine a vector logo in CorelDRAW.",
+    "qa": [
+      [
+        "What is node editing?",
+        "Changing points and segments that define a vector path."
+      ],
+      [
+        "What is a layer mask?",
+        "A control for hiding or revealing parts of a layer."
+      ]
+    ]
+  },
+  "36": {
+    "title": "Photoshop and CorelDRAW version comparison",
+    "points": [
+      "Software releases may differ in tool availability, interface layout, supported formats, performance, colour management and system requirements.",
+      "Compare Photoshop versions for selection, masking, retouching, adjustment and export workflows; compare CorelDRAW versions for vector tools, typography, object effects and print/export workflows.",
+      "Use the installed version's documentation for exact feature availability. Avoid assuming that a file created with a newer effect will retain full editability in an older release."
+    ],
+    "example": "Example: compare the same vector export and raster editing task in two available versions and record differences.",
+    "qa": [
+      [
+        "Why check compatibility before sharing an editable file?",
+        "The recipient may use a version that cannot interpret newer features."
+      ],
+      [
+        "What should be compared besides tools?",
+        "Supported file formats, system requirements and output quality."
+      ]
+    ]
+  },
+  "37": {
+    "title": "Photoshop typography, colours and tool groups",
+    "points": [
+      "Font, size, weight, alignment and contrast establish text hierarchy; choose a colour scheme appropriate for the intended screen or print design.",
+      "Selection tools isolate pixels; Crop changes the image boundary; Slice divides an image for supported output workflows. Ruler and Eyedropper help measure or sample information.",
+      "Healing/Clone tools retouch; Brush and Gradient paint; Pen and Type create paths and text; Hand and Zoom navigate without changing image dimensions. Use layers and masks for editable work."
+    ],
+    "example": "Example: select a subject, mask its background and add a clearly legible title on another layer.",
+    "qa": [
+      [
+        "What is the Eyedropper used for?",
+        "Sampling colour values."
+      ],
+      [
+        "Does zooming change image pixel dimensions?",
+        "No, it changes the viewing magnification."
+      ]
+    ]
+  },
+  "38": {
+    "title": "Photoshop menus, arrangement, layout, effects and bitmap",
+    "points": [
+      "File manages opening, saving and export; Edit provides editing commands; Image controls image properties; Layer manages layer operations; Select and Filter contain selection and effect tools.",
+      "Window manages panels and document arrangements. Canvas size, guides, rulers and alignment help organise a layout. Layer order determines which visible elements cover others.",
+      "Filters and layer styles create visual effects; use an editable or reversible workflow where possible. Bitmap mode represents pixels using one bit (black or white), unlike grayscale or RGB."
+    ],
+    "example": "Example: use guides to align two photographs and apply a layer style to a title without flattening the original.",
+    "qa": [
+      [
+        "What is Bitmap mode in Photoshop?",
+        "A one-bit black-and-white image mode."
+      ],
+      [
+        "Which menu manages panel visibility?",
+        "Window."
+      ]
+    ]
+  },
+  "39": {
+    "title": "Photoshop image-development workflow",
+    "points": [
+      "Start with a suitable source image or create a document with appropriate dimensions, resolution and colour mode. Save an editable working copy before major changes.",
+      "Use crop/resize controls, selections, retouching, masks, adjustment layers and compositing to develop the image. Compare changes with the original and avoid unnecessary quality loss.",
+      "Inspect details and overall composition, check colour and legibility, save the layered PSD and export a separate file suitable for print or screen delivery."
+    ],
+    "example": "Example: correct brightness, remove a blemish and place a portrait on a designed background.",
+    "qa": [
+      [
+        "Why preserve the PSD?",
+        "It retains editable layers and other working information."
+      ],
+      [
+        "What is the difference between crop and resize?",
+        "Crop removes outer image areas; resize changes dimensions."
+      ]
+    ]
+  },
+  "40": {
+    "title": "Formatting versus design operations",
+    "points": [
+      "Formatting controls presentation attributes such as font, spacing, dimensions, orientation, colour mode and alignment. It ensures consistency with a specification.",
+      "Design operations make creative decisions about hierarchy, composition, balance, contrast, imagery and overall communication. A design should serve the intended audience and purpose.",
+      "Both operations work together: a strong concept still needs accurate page and output settings, while correct formatting alone does not guarantee effective communication."
+    ],
+    "example": "Example: choosing a poster's visual hierarchy is design; setting A3 size, bleed and type sizes is formatting.",
+    "qa": [
+      [
+        "What is visual hierarchy?",
+        "The arrangement that guides attention through content."
+      ],
+      [
+        "Give one formatting operation.",
+        "Setting font size, page size or alignment."
+      ]
+    ]
+  },
+  "41": {
+    "title": "CorelDRAW system requirements",
+    "points": [
+      "Check the chosen CorelDRAW release for supported Windows or other operating systems, processor, RAM, disk capacity, display and graphics support.",
+      "Complex vector documents may contain many nodes, effects, linked images and fonts. Sufficient memory and storage help maintain responsiveness and allow output processing.",
+      "Install from an authorised source, verify licence and compatible drivers, and keep enough space for artwork, temporary files and backups. Exact minimum values depend on release."
+    ],
+    "example": "Example: review vendor requirements before installing CorelDRAW on a lab computer intended for large-format design.",
+    "qa": [
+      [
+        "Why check operating-system support?",
+        "An incompatible system may not install or run the application reliably."
+      ],
+      [
+        "Why are fonts important?",
+        "They affect text appearance and output compatibility."
+      ]
+    ]
+  },
+  "42": {
+    "title": "Benefits of CorelDRAW",
+    "points": [
+      "CorelDRAW enables scalable vector drawing and precision layout. Shape, curve and node controls support logos, diagrams, signage and illustration.",
+      "Artistic and paragraph text allow lettering and longer text; pages, guides and object alignment help organise print designs. Fills, outlines and colour systems provide visual control.",
+      "The application supports importing/exporting various formats and preparing artwork for output. Verify final dimensions, colours, fonts and raster-image quality against vendor specifications."
+    ],
+    "example": "Example: create a vector nameboard with exact dimensions and export an approved print PDF.",
+    "qa": [
+      [
+        "Why use vector curves for a sign?",
+        "They can be scaled accurately without pixelating the curves."
+      ],
+      [
+        "Which file preserves editable CorelDRAW objects?",
+        "CDR."
+      ]
+    ]
+  },
+  "43": {
+    "title": "CorelDRAW version comparison and fill tools",
+    "points": [
+      "Compare available CorelDRAW releases by toolbox, interface, supported formats, vector editing, typography, colour management and output capabilities.",
+      "Uniform fills apply a solid colour; gradient/fountain fills create gradual transitions; interactive fill tools provide visual controls for adjusting fill behaviour. Available presets differ by version.",
+      "Newer or older versions may handle effects differently. Keep the editable source and test exported artwork on the target software or production system."
+    ],
+    "example": "Example: compare the same gradient-filled shape and its PDF export in two versions.",
+    "qa": [
+      [
+        "What is a fountain fill?",
+        "A gradual colour transition applied to an object."
+      ],
+      [
+        "Why test exported artwork?",
+        "To confirm the intended appearance and compatibility."
+      ]
+    ]
+  },
+  "44": {
+    "title": "CorelDRAW toolbox",
+    "points": [
+      "Pick selects, moves, scales and rotates objects; Shape edits nodes and segments; Zoom changes viewing magnification. Freehand, Bézier and related curve tools draw paths.",
+      "Rectangle, Ellipse and other shape tools create geometric objects; Text adds artistic or paragraph text. Interactive tools can apply effects such as blends and transparency.",
+      "Eyedropper samples properties; outline controls change stroke appearance; fill tools apply solid or gradient colours. The property bar changes to suit the active tool or selection."
+    ],
+    "example": "Example: draw a badge with Ellipse, add text, adjust a curve with Shape and apply a consistent fill.",
+    "qa": [
+      [
+        "Which tool edits nodes?",
+        "Shape tool."
+      ],
+      [
+        "What does the Pick tool do?",
+        "Selects and transforms objects."
+      ]
+    ]
+  },
+  "45": {
+    "title": "Vector, bitmap, colour models and page controls",
+    "points": [
+      "Vector graphics use mathematical paths; bitmap images use pixels. A vector logo can scale cleanly, while a raster photograph depends on adequate resolution.",
+      "RGB represents red, green and blue light for displays. CMYK represents cyan, magenta, yellow and black process inks in printing. Pantone is a colour standard system often used for specified spot inks.",
+      "Portrait/landscape set page orientation; paper size controls dimensions. Toolbars group commands, the property bar shows context controls, and the status bar reports information about the selected object or operation."
+    ],
+    "example": "Example: create an A4 portrait brochure using a vector logo, high-resolution photo and printer-specified colour settings.",
+    "qa": [
+      [
+        "Expand CMYK.",
+        "Cyan, Magenta, Yellow and Key/Black."
+      ],
+      [
+        "What is landscape orientation?",
+        "A page wider than it is tall."
+      ]
+    ]
+  },
+  "46": {
+    "title": "Cloud computing and cloud servers",
+    "points": [
+      "Cloud computing provides computing resources through a network on demand. A cloud server is a provisioned computing environment that can run applications or services.",
+      "Public cloud uses provider infrastructure; private cloud serves a dedicated organisation; hybrid cloud combines environments. Virtual machines and managed services are different resource approaches.",
+      "Benefits include flexible capacity and remote access; risks include billing, access control and outages. Configure least-privilege access and stop unused approved training resources."
+    ],
+    "example": "Example: demonstrate a small web server in an authorised training environment without exposing private files.",
+    "qa": [
+      [
+        "What is a cloud server?",
+        "A provisioned server environment delivered through cloud infrastructure."
+      ],
+      [
+        "What is hybrid cloud?",
+        "A combination of public and private cloud environments."
+      ]
+    ]
+  },
+  "47": {
+    "title": "Cloud storage and backup",
+    "points": [
+      "Cloud storage keeps data in remote provider-managed systems accessible through a network. Object storage commonly organises objects in buckets; file-oriented services support folders and collaboration.",
+      "Amazon S3 and Azure Blob Storage are object-storage examples; Google Drive and OneDrive support file storage and sharing. Service features and permissions vary.",
+      "Sync keeps selected copies updated, whereas backup preserves recoverable copies. Restrict sharing, organise versions, keep separate backups and periodically verify restoration."
+    ],
+    "example": "Example: store approved brochure source files in a restricted team folder and keep a separate recovery copy.",
+    "qa": [
+      [
+        "What is an object-storage bucket?",
+        "A container for stored objects."
+      ],
+      [
+        "Is syncing always the same as backup?",
+        "No; sync can also propagate deletion or unwanted changes."
+      ]
+    ]
+  },
+  "48": {
+    "title": "Web servers, Apache and IIS",
+    "points": [
+      "A web server receives HTTP/HTTPS requests and returns resources or responses generated by an application. It may host static files, route requests and record access logs.",
+      "Apache HTTP Server is a cross-platform open-source web server; Internet Information Services (IIS) is Microsoft's web-server platform. Both require correct configuration and access controls.",
+      "Important settings include document root, supported ports, host configuration, TLS and logging. Test a local training site and restrict unnecessary public access."
+    ],
+    "example": "Example: open a locally hosted HTML page to confirm the server returns the correct document.",
+    "qa": [
+      [
+        "What is HTTP used for?",
+        "Communication between web clients and servers."
+      ],
+      [
+        "Expand IIS.",
+        "Internet Information Services."
+      ]
+    ]
+  },
+  "49": {
+    "title": "Web hosting procedure",
+    "points": [
+      "Web hosting provides a location and service for making a website accessible. A domain name identifies the site; DNS connects that name to the appropriate hosting service.",
+      "Prepare and test website files, select an authorised hosting service, configure the domain/DNS, upload or deploy using approved tools and enable HTTPS where supported.",
+      "Verify links, layout, expected domain and access controls after deployment. Keep source and backup copies, and protect account credentials; never expose private material in public hosting folders."
+    ],
+    "example": "Example: publish a sample HTML portfolio to a designated training host and verify its public URL.",
+    "qa": [
+      [
+        "What is the purpose of web hosting?",
+        "To make website resources available through a server."
+      ],
+      [
+        "What connects a domain name to hosting?",
+        "Appropriate DNS records."
+      ]
+    ]
+  },
+  "50": {
+    "title": "Online productivity and learning platforms",
+    "points": [
+      "Google Forms collects structured responses; Sheets organises and calculates spreadsheet data; Drive stores and shares files using configurable permissions.",
+      "Google Classroom supports course communication and assignments. Moodle, Chamilo, Open edX, Totara Learn and Canvas support learning-management activities such as content delivery and assessment; exact capabilities differ.",
+      "Select tools based on course requirements, accessibility, data privacy and institute approval. Give users only necessary permissions and verify student-visible material before publishing."
+    ],
+    "example": "Example: collect course feedback using an approved form and review aggregate responses in a spreadsheet.",
+    "qa": [
+      [
+        "What is an LMS?",
+        "A Learning Management System."
+      ],
+      [
+        "Which tool is suited to collecting structured responses?",
+        "Google Forms."
+      ]
+    ]
+  },
+  "51": {
+    "title": "Publication content and requirements",
+    "points": [
+      "Publication content includes books, leaflets, magazines, reports, advertisements, websites and packaging information. Identify audience, purpose, language and delivery medium.",
+      "Content requirements cover approved text, illustrations, version and permissions. Design requirements cover size, typography, colour, layout and branding. Production requirements cover format, print method, quantity, deadline and quality.",
+      "Document the agreed brief, identify missing or conflicting requirements, obtain clarification from the responsible person and confirm approval before production."
+    ],
+    "example": "Example: record whether a brochure is A5 or A4, its language, final copy and print quantity before designing.",
+    "qa": [
+      [
+        "Why establish requirements first?",
+        "To reduce errors, rework and unsuitable output."
+      ],
+      [
+        "What is a design brief?",
+        "A record of the intended design and its requirements."
+      ]
+    ]
+  },
+  "52": {
+    "title": "Printing technologies",
+    "points": [
+      "Letterpress uses a raised printing surface; offset lithography transfers an image from plate to blanket and then substrate, often for commercial publications.",
+      "Screen printing pushes ink through selected open areas of a mesh; gravure uses recessed cells to transfer ink and suits certain long production runs; flexography uses flexible relief plates, commonly for labels and packaging.",
+      "Choose technology according to quantity, material, detail, colour, cost and finish. Confirm the required pre-press specifications with the production team."
+    ],
+    "example": "Example: compare offset for a large run of brochures with screen printing for an approved textile design.",
+    "qa": [
+      [
+        "Which printing process uses flexible relief plates?",
+        "Flexography."
+      ],
+      [
+        "What intermediate surface is typical in offset printing?",
+        "A rubber blanket."
+      ]
+    ]
+  },
+  "53": {
+    "title": "Digital printing and requirement issues",
+    "points": [
+      "Digital printing produces output from digital files without conventional plate preparation for each job. It is useful for shorter runs and variable-data printing.",
+      "Inkjet and electrophotographic/toner technologies are common digital methods. Output quality and suitable substrates depend on the device and its settings.",
+      "Common issues include wrong size, missing images/fonts, insufficient resolution, colour mismatch, incorrect file format and unapproved changes. Check specifications and proof before releasing a job."
+    ],
+    "example": "Example: print a small batch of personalised certificates using approved names and check a proof first.",
+    "qa": [
+      [
+        "What is variable-data printing?",
+        "Changing selected information between printed copies."
+      ],
+      [
+        "Why print a proof?",
+        "To catch content, layout or output problems before production."
+      ]
+    ]
+  },
+  "54": {
+    "title": "Consequences of publishing incorrect content",
+    "points": [
+      "Publishing the wrong draft, version or language can communicate incorrect prices, instructions, dates or other information. It can harm readers and reduce confidence in the organisation.",
+      "Errors may lead to reprinting, wasted materials, delays and reputational or legal consequences. Unauthorised images or inaccurate claims can also create rights and compliance issues.",
+      "Use descriptive filenames, version tracking, proofing, approval records and controlled final-output folders. Escalate errors and confirm corrections before releasing a replacement."
+    ],
+    "example": "Example: an outdated admission deadline in a leaflet could mislead applicants and require a corrected publication.",
+    "qa": [
+      [
+        "What is version control in publishing?",
+        "Tracking changes and distinguishing approved files from drafts."
+      ],
+      [
+        "Give one consequence of wrong-version publication.",
+        "Rework, inaccurate information, loss of trust or legal risk."
+      ]
+    ]
+  },
+  "55": {
+    "title": "Need for publication and selection of media",
+    "points": [
+      "Publishing communicates approved information to a target audience, preserves records and supports education, marketing or public awareness.",
+      "Print media includes books, posters, brochures and reports. Digital media includes websites, downloadable PDFs, email and social posts; multimedia can include audio or video.",
+      "Choose media according to audience access, purpose, language, accessibility, distribution needs, cost and update frequency. Protect private material and obtain approval before release."
+    ],
+    "example": "Example: distribute a printed admission pamphlet locally and an accessible PDF through an approved official channel.",
+    "qa": [
+      [
+        "Name two types of print media.",
+        "Brochures and posters."
+      ],
+      [
+        "Why choose media based on audience?",
+        "To ensure the intended people can access and understand the information."
+      ]
+    ]
+  },
+  "56": {
+    "title": "Publishing methods and requester requirements",
+    "points": [
+      "Print publication produces physical materials; digital publishing distributes files or webpages; social or email publication uses appropriate electronic channels. Different methods need different layout and delivery settings.",
+      "Gather the requester's purpose, audience, content, language, page size, required output, design standards, deadline and approval authority. Ask for approved logos, images and text.",
+      "Record requirements, identify gaps, confirm revisions, prepare a proof and obtain approval before final delivery. Preserve editable files and the approved final output separately."
+    ],
+    "example": "Example: clarify a bilingual A3 poster's exact wording, print dimensions and approval contact before design begins.",
+    "qa": [
+      [
+        "What is a publication specification?",
+        "A documented requirement for content, design or production output."
+      ],
+      [
+        "Why confirm the approval authority?",
+        "To ensure the correct person authorises final publication."
+      ]
+    ]
+  },
+  "57": {
+    "title": "Multilingual publishing tools and binding",
+    "points": [
+      "Unicode provides a standard representation for characters across languages; choose fonts supporting the script and check shaping, spelling and line breaks. Translation memory can reuse previously reviewed translations.",
+      "Text editors, MS Office, Adobe tools, PDF creation, email and WordPress support preparation and delivery. Use authorised file transfer, preferably secure options where supported; review translated content with a competent reader.",
+      "Binding assembles and secures pages into a usable publication. The method depends on page count, durability, opening behaviour, materials and production requirements."
+    ],
+    "example": "Example: prepare a Marathi-English booklet with compatible Unicode fonts and a binding suitable for its thickness.",
+    "qa": [
+      [
+        "Why use Unicode for multilingual text?",
+        "To represent characters consistently across compatible systems."
+      ],
+      [
+        "What is binding?",
+        "Securing pages together, typically within a cover."
+      ]
+    ]
+  },
+  "58": {
+    "title": "Binding types and processes",
+    "points": [
+      "Sewn binding joins folded sections with thread and can provide durable construction. Perfect/glued binding attaches pages at the spine with adhesive; PUR is a type of adhesive used in suitable binding workflows.",
+      "Lay-flat binding is designed for easier flat opening. Spiral uses a continuous coil through punched holes; Wire-O uses formed wire loops. Saddle stitching uses staples through the centre fold of folded sheets.",
+      "Typical workflow includes arranging and checking pages, preparing folds or spine, securing pages, adding cover and trimming or finishing as required. Select the method by thickness, intended use, durability and production specifications."
+    ],
+    "example": "Example: saddle stitch a thin booklet, consider spiral/Wire-O for a frequently opened training manual, and choose a suitable glued or sewn binding for a thicker publication.",
+    "qa": [
+      [
+        "What is saddle stitching?",
+        "Stapling folded sheets through their centre fold."
+      ],
+      [
+        "Which binding uses a continuous coil through punched holes?",
+        "Spiral binding."
+      ]
+    ]
+  }
+});
 const DTPO_NOTES_WORKSPACE = 'bharat-ratna-dr.-babasaheb-ambedkar-government-iti-mumbai-01-desktop-publishing-operator-dtpo--10-08-2026-to-31-05-2027';
 
 const PlanViewer = {
@@ -3788,8 +4893,23 @@ const PlanViewer = {
         section.append(this.node('p','Supplementary study guide and revision question. Follow the full exercise and instructor guidance; software versions and menu locations may differ.','muted'));
         materials.append(section);
       }
+      const theoryGuide=type==='theory'&&window.V15Sync?.workspaceId===DTPO_NOTES_WORKSPACE&&Object.prototype.hasOwnProperty.call(DTPO_THEORY_STUDY_GUIDES_2022,String(item.no))?DTPO_THEORY_STUDY_GUIDES_2022[String(item.no)]:null;
+      if(theoryGuide){
+        const section=this.node('div',undefined,'callout');
+        section.append(this.node('h4','Theory study notes — '+theoryGuide.title),this.node('h5','Concepts and explanation'));
+        const points=this.node('ul');for(const point of theoryGuide.points)points.append(this.node('li',point));section.append(points);
+        section.append(this.node('h5','Practical application'),this.node('p',theoryGuide.example));
+        section.append(this.node('h5','Revision questions and answers'));
+        for(const [question,answer] of theoryGuide.qa){
+          const details=this.node('details');details.style.marginBottom='8px';details.append(this.node('summary',question),this.node('p',answer));section.append(details);
+        }
+        const theoryNo=Number(item.no);
+        const syllabusPage=theoryNo<=13?'xi–xii':theoryNo<=15?'xi–xii':theoryNo<=25?'xiii':theoryNo<=29?'xiii–xiv':theoryNo<=39?'xiv–xv':theoryNo<=45?'xv–xvi':theoryNo<=53?'xvi':theoryNo===54?'xvi–xvii':'xvii';
+        section.append(this.node('p','Reference: NIMI DTPO Trade Practical (Revised 2022), Professional Knowledge syllabus, printed page '+syllabusPage+'; existing DTPO lesson plan sequence. Original supplementary explanations, not extracts from the separate Trade Theory textbook.','muted'));
+        materials.append(section);
+      }
       if(isStudent){
-        let count=shortNote?1:0;
+        let count=(shortNote||theoryGuide)?1:0;
         for(const [key,label,youtube] of [['pdfLink','Open Notes PDF',false],['youtubeLink','Watch on YouTube',true]]){const href=this.safeMaterialUrl(m[key],youtube);if(href){const p=this.node('p'),a=this.node('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);materials.append(p);count++;}}
         if(!count)materials.append(this.node('p','No valid teaching-material links are available yet.','muted'));
       }else{
