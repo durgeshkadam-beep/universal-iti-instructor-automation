@@ -1835,6 +1835,606 @@ const PLAN_FIELDS = {
   theory: [["objective","Purpose / Objective",true],["materials","Materials, Equipment & Training Aids",true],["review","Review",false],["motivation","Motivation",false],["questions","Questions",true],["summary","Summary",false],["assignment","Assignment",false],["nextLesson","Next Lesson",false]]
 };
 
+// Original concise instructor-reviewable revision summaries based on the supplied NIMI DTPO Trade Practical (Revised 2022). No book images or full exercise reproductions.
+const DTPO_NIMI_SHORT_NOTES_2022 = Object.freeze({
+  "1": {
+    "exercise": "1.1.01",
+    "pages": "1–3",
+    "text": "Identify input/output devices and internal parts by their function. Locate the CPU, motherboard, RAM, storage, SMPS and cooling parts. Under instructor supervision, assemble the desktop and check that the connections are correct before powering on."
+  },
+  "2": {
+    "exercise": "1.1.02A/B",
+    "pages": "4–8",
+    "text": "Check Windows compatibility, licence, storage, UEFI and TPM requirements. Practise the Installation Assistant or bootable installation media with a backup first. Explore Windows sign-in, File Explorer, utilities and pinning apps to Start."
+  },
+  "3": {
+    "exercise": "1.1.03A/B",
+    "pages": "9–13",
+    "text": "Open a USB drive through This PC, scan it and transfer selected files. Eject it safely. Add a printer or scanner in Windows Settings, check drivers and connections, clear stuck print jobs and save a scanned document."
+  },
+  "4": {
+    "exercise": "1.1.04",
+    "pages": "14–19",
+    "text": "Find files using Search or File Explorer and organise folders with Quick Access. Practise creating ZIP archives and extracting them. Sign in to OneDrive, sync files and choose appropriate sharing permissions."
+  },
+  "5": {
+    "exercise": "1.1.05",
+    "pages": "20–22",
+    "text": "Use Personalization to change the background, desktop icons and lock screen. Explore display scaling and notification settings. Practise adding a user account and managing sign-in options on a supervised training computer."
+  },
+  "6": {
+    "exercise": "1.2.06",
+    "pages": "23–24",
+    "text": "Open Notepad and type the assigned plain text. Use Word Wrap, Find, Replace, Go To and Undo; adjust font and page setup. Save the text with the required filename in the assigned folder."
+  },
+  "7": {
+    "exercise": "1.2.07",
+    "pages": "25–26",
+    "text": "Create a WordPad document, format the heading and paragraphs using font, alignment, indentation and line spacing. Insert a picture, practise the View and Page Setup options, then save the formatted document."
+  },
+  "8": {
+    "exercise": "1.2.08",
+    "pages": "27–28",
+    "text": "Open Paint and create a blank canvas. Use ellipse shapes, fill colours and text to design a simple logo. Draw a scenery using the available tools and save the image."
+  },
+  "9": {
+    "exercise": "1.3.09",
+    "pages": "29–32",
+    "text": "Practise touch typing with the home-row keys ASDF and JKL;. Use the opposite hand for Shift and return fingers to their home positions. Complete a timed typing test and show the speed and accuracy result to the instructor."
+  },
+  "10": {
+    "exercise": "1.3.10",
+    "pages": "33–36",
+    "text": "Open Word and create a blank document. Explore the Ribbon and use Home for formatting and Insert for pictures, shapes, tables or charts. Practise hiding and restoring the Ribbon, then save the document."
+  },
+  "11": {
+    "exercise": "1.3.11",
+    "pages": "37–38",
+    "text": "Create a Word document with assigned text and suitable images. Format the content, save the file in the designated folder and rename it as instructed. Reopen it to verify that the saved content is intact."
+  },
+  "12": {
+    "exercise": "1.3.12",
+    "pages": "39",
+    "text": "Use File > New and choose a suitable Word template. Replace the placeholder content with your own information while retaining the template layout. Save the customised document under a new name."
+  },
+  "13": {
+    "exercise": "1.3.13",
+    "pages": "40–42",
+    "text": "Select text to apply font, size, emphasis and colour. Use paragraph alignment, indentation and spacing to organise the document. Practise clearing formatting and restoring consistent text presentation."
+  },
+  "14": {
+    "exercise": "1.3.14",
+    "pages": "43–48",
+    "text": "Insert a Word table and set its rows and columns. Practise selecting, editing, merging and splitting cells, and use table design options. Convert suitable text into a table and convert a table back into text."
+  },
+  "15": {
+    "exercise": "1.3.15",
+    "pages": "49–53",
+    "text": "Use the Layout tab to set margins, orientation, paper size and other page settings. Arrange text into newsletter-style columns. Review the document layout and column spacing before saving."
+  },
+  "16": {
+    "exercise": "1.3.16",
+    "pages": "54–55",
+    "text": "Open Word Options and locate Proofing > AutoCorrect Options. Add or modify a replacement entry and test it by typing the abbreviation or misspelling. Review whether automatic corrections are appropriate for the document."
+  },
+  "17": {
+    "exercise": "1.3.17",
+    "pages": "56–68",
+    "text": "Insert headers, footers, page numbers, symbols and equations. Add footnotes, endnotes and citations using References. Insert pictures or clip art and verify that all elements appear correctly. The exercise procedure, rather than its repeated table title, is used here."
+  },
+  "18": {
+    "exercise": "1.3.18",
+    "pages": "69–72",
+    "text": "Edit the header and footer using their contextual formatting options. Select a picture and practise changing its appearance, size and position using Picture Format. Check the relationship between the image and surrounding text."
+  },
+  "19": {
+    "exercise": "1.3.19",
+    "pages": "73–77",
+    "text": "Apply page borders, paragraph borders and shading to selected content. Change or remove the document background colour when required. Compare the results and use consistent formatting."
+  },
+  "20": {
+    "exercise": "1.3.20",
+    "pages": "78–81",
+    "text": "Insert a hyperlink to a file, webpage or document location. Create a bookmark for a selected location and insert a cross-reference to an appropriate item. Test the links after saving."
+  },
+  "21": {
+    "exercise": "1.3.21",
+    "pages": "82–85",
+    "text": "Use Word's spelling and grammar review tools to examine errors. Practise translation, synonyms and the thesaurus. Read each suggested change in context rather than accepting it automatically."
+  },
+  "22": {
+    "exercise": "1.3.22",
+    "pages": "86–88",
+    "text": "Prepare a main letter and recipient data source. Use Mailings to select recipients and insert merge fields, preview the personalised letters and finish the merge. Verify recipient details before printing or sending."
+  },
+  "23": {
+    "exercise": "1.3.23",
+    "pages": "89–90",
+    "text": "Record a short sequence of repeated Word commands as a macro. Stop recording and run the macro on a training document to check that it repeats the intended work. Only use trusted macros."
+  },
+  "24": {
+    "exercise": "1.3.24",
+    "pages": "91–93",
+    "text": "Practise keyboard shortcuts for editing, selection, navigation and common file operations. Use the mouse shortcuts demonstrated in the book. Repeat the same task with shortcuts to improve efficiency."
+  },
+  "25": {
+    "exercise": "1.3.25",
+    "pages": "94–95",
+    "text": "Add the required language and keyboard in Windows and switch input languages while typing in Word. Practise entering bilingual text and using Word dictation where available. Verify the characters and spelling."
+  },
+  "26": {
+    "exercise": "1.3.26",
+    "pages": "96–103",
+    "text": "Enter a sample dataset in Excel and sort it by the required column. Format cells, rows and columns, including number and alignment settings. Apply fill patterns and check that associated row data stays together."
+  },
+  "27": {
+    "exercise": "1.3.27",
+    "pages": "104–110",
+    "text": "Customise the Quick Access Toolbar by adding and removing frequently used commands. Include a command not currently on the Ribbon. Practise using the translation option and review the translated text."
+  },
+  "28": {
+    "exercise": "1.3.28",
+    "pages": "111–113",
+    "text": "Use Excel's data-import tools and Power Query to connect to a data source. Preview the fields, load the required data into a workbook and inspect the imported rows and columns for errors."
+  },
+  "29": {
+    "exercise": "1.3.29",
+    "pages": "114–118",
+    "text": "Set the appropriate locked and unlocked cells, then protect the worksheet. Create a drop-down list with Data Validation. Test that permitted cells and list values can be entered while protected cells are restricted."
+  },
+  "30": {
+    "exercise": "1.3.30",
+    "pages": "119–128",
+    "text": "Use Conditional Formatting to highlight values and Freeze Panes to keep headings visible. Filter the data and practise AND, IF and nested IF formulas. Check the formula result against sample inputs."
+  },
+  "31": {
+    "exercise": "1.3.31",
+    "pages": "129–132",
+    "text": "Create a PowerPoint presentation and explore Ribbon tabs and slide layouts. Add slides, arrange their order and use the basic presentation tools. Save the file and inspect it in Slide Show view."
+  },
+  "32": {
+    "exercise": "1.3.32",
+    "pages": "133",
+    "text": "Insert text into slide placeholders or text boxes. Change font, size, colour, emphasis, alignment and bullet formatting. Keep the text readable and consistent across slides."
+  },
+  "33": {
+    "exercise": "1.3.33",
+    "pages": "134–135",
+    "text": "Insert pictures, shapes and other available objects into a slide. Resize, move and format each object as required. Arrange the objects to create a clear slide composition."
+  },
+  "34": {
+    "exercise": "1.3.34",
+    "pages": "136–137",
+    "text": "Insert a PowerPoint table with the required rows and columns. Enter data, adjust cell sizes and use the table design and layout controls. Check that the table is legible during the slide show."
+  },
+  "35": {
+    "exercise": "1.3.35",
+    "pages": "138–141",
+    "text": "Select text, pictures or shapes and apply animation effects. Use the Animation Pane and effect settings to review the sequence and timing. Apply slide transitions separately, then preview the entire slide show."
+  },
+  "36": {
+    "exercise": "1.3.36",
+    "pages": "142–143",
+    "text": "Insert an action button and assign its destination or action. Run the slide show to test navigation. Use Rehearse Timings to practise the presentation and review the recorded slide timings."
+  },
+  "37": {
+    "exercise": "1.4.37",
+    "pages": "144–145",
+    "text": "Connect a network, wireless or Bluetooth printer to the approved network. Open Windows Printers & scanners, locate the device and add it. Use the correct driver and test printing."
+  },
+  "38": {
+    "exercise": "1.4.38",
+    "pages": "146–148",
+    "text": "Configure printer sharing on the host computer and connect another PC to the shared printer. Practise file and folder sharing over the network. Use appropriate access permissions and verify the connection."
+  },
+  "39": {
+    "exercise": "1.4.39",
+    "pages": "149–150",
+    "text": "Use a web browser to search for assigned information, open results and navigate using tabs. Practise the Edge procedure from the book and repeat with other browsers as the exercise title requests."
+  },
+  "40": {
+    "exercise": "1.4.40",
+    "pages": "151–153",
+    "text": "Create or sign in to a training email account. Compose a message, attach a document, manage contacts and organise priority messages. Check the recipient, subject and attachment before sending."
+  },
+  "41": {
+    "exercise": "1.4.41",
+    "pages": "154",
+    "text": "Practise WhatsApp text messaging, voice and video calls with authorised contacts. Explore linking the approved account to a desktop and disconnect it after the exercise on a shared computer."
+  },
+  "42": {
+    "exercise": "1.4.42",
+    "pages": "155–156",
+    "text": "Use an online dictionary and translation tool to look up assigned text. Create a document in online storage and practise sharing it through an email link. Choose the appropriate view or edit permission."
+  },
+  "43": {
+    "exercise": "1.4.43",
+    "pages": "157–159",
+    "text": "Explore a download manager, authorised video upload/download options and Google Maps or Earth. Practise finding places and navigating the map. Use only content and downloads permitted by the instructor and provider."
+  },
+  "44": {
+    "exercise": "1.4.44",
+    "pages": "160–161",
+    "text": "Use Windows Update to check the computer for updates. Explore Microsoft Office's update option and review the update status. Save work and follow instructor instructions before restarting shared computers."
+  },
+  "45": {
+    "exercise": "1.4.45",
+    "pages": "162–165",
+    "text": "Practise configuring an email account in Outlook and a supported mobile email app. Explore the communication tools illustrated in the manual, including Skype and Google services. Menu options may differ in current versions."
+  },
+  "46": {
+    "exercise": "1.4.46",
+    "pages": "166–167",
+    "text": "Locate a suitable publishing file from an approved source. Download it to the assigned local folder, identify its format and open it using suitable software. Keep a copy of the original file."
+  },
+  "47": {
+    "exercise": "1.4.47",
+    "pages": "168–169",
+    "text": "Choose an image appropriate for the publication and download it from an approved source. Insert or place the image in the document and adjust its position and size. Verify the image quality and permission to use it."
+  },
+  "48": {
+    "exercise": "1.4.48",
+    "pages": "170–172",
+    "text": "Review network connection and Wi-Fi security settings. Identify the network and its security protocol, and practise connecting to the authorised protected network. Keep passwords private and avoid changing shared network settings without approval."
+  },
+  "49": {
+    "exercise": "1.5.49",
+    "pages": "173–174",
+    "text": "Place the document or image in the scanner correctly. Choose the scan source, settings, file type and destination. Scan, inspect the saved file and confirm that the required content is readable."
+  },
+  "50": {
+    "exercise": "1.5.50",
+    "pages": "175",
+    "text": "Load compatible photo paper or cards into the printer's input tray with the correct print-side orientation. Adjust the paper guides to fit without bending the sheet. Select the corresponding media setting before printing."
+  },
+  "51": {
+    "exercise": "1.5.51",
+    "pages": "176",
+    "text": "Open a photo in the Windows photo-editing or viewing software and choose Print. Set the printer, paper size, orientation, quality and fit as required. Preview the photograph before printing."
+  },
+  "52": {
+    "exercise": "1.5.52",
+    "pages": "177–178",
+    "text": "Open the print dialogue and explore the printer's preferences. Select the required media, paper size, quality and job options. Check the preview and confirm the settings match the assigned printing job."
+  },
+  "53": {
+    "exercise": "1.5.53",
+    "pages": "179",
+    "text": "Locate paper-size and other special options in the printer's Features or Advanced tab. Choose settings supported by the selected printer and loaded paper. Inspect the print layout before proceeding."
+  },
+  "54": {
+    "exercise": "1.5.54",
+    "pages": "180–181",
+    "text": "Compare printer specifications and newer features when selecting a printer. Review printing speed, quality, connectivity and supported functions. Match the printer's capabilities to the intended printing work."
+  },
+  "55": {
+    "exercise": "1.6.55",
+    "pages": "182–183",
+    "text": "Open Adobe InDesign and identify the document window, toolbar and panels. Practise showing, hiding and arranging workspace panels. Select a suitable workspace for the assigned page-design task."
+  },
+  "56": {
+    "exercise": "1.6.56",
+    "pages": "184–186",
+    "text": "Create an InDesign document with the required page dimensions and layout settings. Use the Pages panel to manage pages and arrange content within the document. Check the page structure and layout before saving."
+  },
+  "57": {
+    "exercise": "1.6.57",
+    "pages": "187–190",
+    "text": "Create and apply paragraph and character styles to text in InDesign. Modify a style to update consistent formatting, and use Find/Change to locate or replace content. Inspect all affected text."
+  },
+  "58": {
+    "exercise": "1.6.58",
+    "pages": "191–193",
+    "text": "Create a table in an InDesign text frame. Practise selecting and editing cells, inserting or deleting rows and columns, and navigating the table. Format the table to suit the publication."
+  },
+  "59": {
+    "exercise": "1.6.59",
+    "pages": "194–200",
+    "text": "Practise InDesign drawing and formatting tools, including the Pencil tool, corner options and gradient controls. Apply suitable font styles and colours to the design. Review the appearance of objects and text."
+  },
+  "60": {
+    "exercise": "1.6.60",
+    "pages": "201–204",
+    "text": "Place graphics and use the Eyedropper and Swatches panel to apply colours. Compare blend colours and modes and distinguish spot from process colours. Choose colours suitable for the intended output."
+  },
+  "61": {
+    "exercise": "1.6.61",
+    "pages": "205–208",
+    "text": "Export an InDesign document as interactive PDF, print PDF and JPEG using the relevant export options. Select the correct page range and output settings. Open each exported file to verify it."
+  },
+  "62": {
+    "exercise": "1.6.62",
+    "pages": "209–210",
+    "text": "Open the InDesign print dialogue and select the printer and page range. Review paper and output settings in the print preview. Confirm that the publication fits the intended paper before printing."
+  },
+  "63": {
+    "exercise": "1.7.63",
+    "pages": "211–214",
+    "text": "Open Illustrator and set up a new design. Create a logo with vector shapes, paths, colour and text where required. Refine its arrangement and save the editable vector artwork."
+  },
+  "64": {
+    "exercise": "1.7.64",
+    "pages": "215–220",
+    "text": "Build a vector illustration from paths and shapes using Illustrator tools. Adjust anchor points, fill and stroke, and combine the artwork elements. Check that the illustration remains clean when scaled."
+  },
+  "65": {
+    "exercise": "1.7.65",
+    "pages": "221–223",
+    "text": "Place a photograph in Illustrator and practise converting it into vector artwork using the tracing workflow. Refine the traced result and inspect the shapes and colours. Save the vector version separately."
+  },
+  "66": {
+    "exercise": "1.7.66",
+    "pages": "224–226",
+    "text": "Develop an iconic logo using a clear visual symbol. Construct and refine the vector shapes, arrangement and colours. Check that the symbol remains recognisable at different sizes."
+  },
+  "67": {
+    "exercise": "1.7.67",
+    "pages": "227–231",
+    "text": "Develop a typographic logo by choosing and arranging letterforms. Refine spacing, size and alignment to make the name visually coherent. Review legibility and save the editable design."
+  },
+  "68": {
+    "exercise": "1.7.68",
+    "pages": "232–234",
+    "text": "Create a vintage-style logo using the exercise's design approach. Combine suitable shapes, decorative elements and typography, then refine colour and composition. Check the finished design at different sizes."
+  },
+  "69": {
+    "exercise": "1.7.69",
+    "pages": "235–244",
+    "text": "Practise vector graphics and typeface design in Illustrator. Arrange graphics and text in a layout such as the trifold brochure exercise. Check panel order, alignment and readability before saving."
+  },
+  "70": {
+    "exercise": "1.8.70",
+    "pages": "245–247",
+    "text": "Open an image in Photoshop and practise editing and inserting additional content. Use the appropriate image and layer controls to arrange the result. Save the edited image separately from the original."
+  },
+  "71": {
+    "exercise": "1.8.71",
+    "pages": "248–271",
+    "text": "Explore the Photoshop Tools panel: selection, crop, slice, measurement, retouching, painting, drawing, type and navigation. Practise each tool group on a sample image and compare its effect."
+  },
+  "72": {
+    "exercise": "1.8.72",
+    "pages": "272–274",
+    "text": "Use the Layers panel to create, duplicate and delete layers. Practise masks and understand how layer order affects the visible composition. Save the layered file so individual elements remain editable."
+  },
+  "73": {
+    "exercise": "1.8.73",
+    "pages": "275–279",
+    "text": "Create layer comps and apply layer styles using the Layers panel. Practise the Patch tool and Place command while modifying the background or a layer. Compare the different saved appearances."
+  },
+  "74": {
+    "exercise": "1.8.74",
+    "pages": "280–281",
+    "text": "Practise creating transparent areas and changing transparency in Photoshop. Explore the appearance of partially transparent layers and relevant preferences. Inspect the result against the transparency display."
+  },
+  "75": {
+    "exercise": "1.8.75",
+    "pages": "282–288",
+    "text": "Explore Photoshop menu commands for arranging layers, laying out content and applying effects. Practise the bitmap-related operations described in the exercise. Review how each operation changes the image."
+  },
+  "76": {
+    "exercise": "1.8.76",
+    "pages": "289–292",
+    "text": "Explore interface preferences such as colour theme, automatic panel display, tooltips, text drop shadows and transformation values. Adjust the options and compare the workspace appearance."
+  },
+  "77": {
+    "exercise": "1.8.77",
+    "pages": "293–295",
+    "text": "Practise inserting frames and using interactive zoom. Apply a layer mask to control which parts of a layer are visible. Switch between Lasso tools to refine a selection."
+  },
+  "78": {
+    "exercise": "1.8.78",
+    "pages": "296–298",
+    "text": "Create or open a Photoshop image, zoom in and out, pan and adjust the view. Display rulers, guides and grids to position elements accurately. Check alignment while composing the image."
+  },
+  "79": {
+    "exercise": "1.8.79",
+    "pages": "299–300",
+    "text": "Explore the available colour-adjustment palettes and compare their effects on a sample photograph. Modify the colour settings gradually and inspect the before-and-after appearance."
+  },
+  "80": {
+    "exercise": "1.8.80",
+    "pages": "301–302",
+    "text": "Draw and manipulate different shapes in Photoshop. Change their size, position and appearance using the shape and transformation controls. Compare the results and save the composition."
+  },
+  "81": {
+    "exercise": "1.8.81",
+    "pages": "303–306",
+    "text": "Practise Magic Wand and Lasso selections, Warp, brush options, Dodge, Burn, Sponge and Clone Stamp. Apply each operation to an appropriate sample area and inspect the resulting image."
+  },
+  "82": {
+    "exercise": "1.8.82",
+    "pages": "307–308",
+    "text": "Practise creating, adding to and subtracting from selections. Invert or deselect the selection when required. Check the selected area before editing so other parts of the image remain unaffected."
+  },
+  "83": {
+    "exercise": "1.8.83",
+    "pages": "309–312",
+    "text": "Apply preset and customised layer styles to Photoshop layers. Modify their settings and practise creating a composition using layer masking. Review the style and mask effects before saving."
+  },
+  "84": {
+    "exercise": "1.9.84",
+    "pages": "313–316",
+    "text": "Open CorelDRAW and explore the workspace, toolbox and toolbars. Arrange the available panels and create or customise a toolbar as required. Save a workspace suitable for the exercise."
+  },
+  "85": {
+    "exercise": "1.9.85",
+    "pages": "317–323",
+    "text": "Use CorelDRAW line and shape tools to draw objects and curves. Change outlines and refine the appearance of the paths. Practise creating different shapes using the demonstrated controls."
+  },
+  "86": {
+    "exercise": "1.9.86",
+    "pages": "324–326",
+    "text": "Select, arrange and edit objects in CorelDRAW. Use nodes to modify a curve or shape and compare the different object-editing operations. Inspect the resulting outline."
+  },
+  "87": {
+    "exercise": "1.9.87",
+    "pages": "327–331",
+    "text": "Apply colour fills to objects and practise transparency. Explore colour management and the special effects demonstrated in CorelDRAW. Compare different fill and effect settings before choosing the final result."
+  },
+  "88": {
+    "exercise": "1.9.88",
+    "pages": "332–343",
+    "text": "Practise the CorelDRAW toolbox and colour panel: selection, shaping, zoom, curve, rectangle, ellipse, text, interactive, eyedropper and fill tools. Combine the tools in a small graphic design and review the colour scheme."
+  },
+  "89": {
+    "exercise": "1.9.89",
+    "pages": "344–348",
+    "text": "Add and format text in CorelDRAW. Practise changing fonts and editing text in more than one language. Check the characters, line breaks and text arrangement."
+  },
+  "90": {
+    "exercise": "1.9.90",
+    "pages": "349–351",
+    "text": "Set page size and orientation in CorelDRAW. Identify the property bar, standard toolbar, status bar and other screen components. Review the page settings and workspace before starting a design."
+  },
+  "91": {
+    "exercise": "1.9.91",
+    "pages": "352–353",
+    "text": "Create or use a CorelDRAW template to establish reusable design settings. Practise applying and modifying styles to maintain consistent object or text formatting. Save the template for later work."
+  },
+  "92": {
+    "exercise": "1.9.92",
+    "pages": "354–355",
+    "text": "Import files in supported formats and export the finished artwork in the required format. Practise optimising an image for a website. Compare file size and visual quality and retain the editable original."
+  },
+  "93": {
+    "exercise": "1.9.93",
+    "pages": "356–357",
+    "text": "Use CorelDRAW's Print command and preview the layout and page settings. Explore preparation of a file for a commercial print provider. Check the output format and required print specifications."
+  },
+  "94": {
+    "exercise": "1.10.94",
+    "pages": "358–365",
+    "text": "Explore cloud instance creation on Amazon, Google and Azure as shown in the manual. Identify the selected service, region and configuration and inspect the instance status. Use only an instructor-authorised training account; do not create chargeable resources without approval."
+  },
+  "95": {
+    "exercise": "1.10.95",
+    "pages": "366–373",
+    "text": "Practise creating a cloud bucket or storage account using the Amazon, Azure and Google workflows. Upload an assigned sample and inspect its storage location and access settings. Use authorised training resources only and keep private files protected."
+  },
+  "96": {
+    "exercise": "1.10.96",
+    "pages": "374–379",
+    "text": "Practise installing and configuring Apache and enabling IIS on a supervised training computer. Open the web server's local test page and verify the service. Follow the instructor's instructions for disabling or stopping the server when finished."
+  },
+  "97": {
+    "exercise": "1.10.97–98",
+    "pages": "380–384",
+    "text": "Explore the domain-registration workflow and the cPanel account-creation and login process. Practise locating the account-management functions in an approved demonstration environment. Do not purchase a domain without permission."
+  },
+  "98": {
+    "exercise": "1.10.97–98",
+    "pages": "380–384",
+    "text": "Review the domain name, registration details and hosting account used in the combined exercise. Practise managing the authorised cPanel account and verify the domain information. The book treats Practical 97 and 98 together."
+  },
+  "99": {
+    "exercise": "1.10.99",
+    "pages": "385–386",
+    "text": "Use the domain and hosting configuration workflow illustrated in the book. Check the domain and the intended hosting account, apply the authorised configuration and verify the connection. Use a training domain, not an unrelated live service."
+  },
+  "100": {
+    "exercise": "1.10.100",
+    "pages": "387–390",
+    "text": "Explore setting up a Windows hosting account, uploading assigned files through FTP/FileZilla, installing an available application such as WordPress and creating a website backup. Verify the uploaded site in the approved training environment."
+  },
+  "101": {
+    "exercise": "1.11.101",
+    "pages": "391–393",
+    "text": "Prepare an electronic manuscript and organise its chapters and supporting illustrations. Coordinate unclear requirements with publishing, preproduction and production personnel. Check the prepared files before handing them to the next stage."
+  },
+  "102": {
+    "exercise": "1.11.102",
+    "pages": "394",
+    "text": "Explain the possible consequences of publishing an incorrect version, including inaccurate statements and legal or reputational problems. Discuss examples with the instructor and identify why content should be checked before release."
+  },
+  "103": {
+    "exercise": "1.11.103",
+    "pages": "395–396",
+    "text": "Review the supplied publication content for version correctness and publishing-related legal concerns. Identify copyright and permissions issues, and verify that the intended material has been selected before publication."
+  },
+  "104": {
+    "exercise": "1.11.104",
+    "pages": "397",
+    "text": "Review the publication's submission requirements, authorship and manuscript details. Identify the content and specifications that must be agreed with the requester. Check that the submission meets the established requirements."
+  },
+  "105": {
+    "exercise": "1.11.105",
+    "pages": "398–399",
+    "text": "Use a standard manuscript template and consistent formatting. Review font choice, margins, spacing and other book-formatting conventions in the exercise. Apply the agreed format to the assigned manuscript."
+  },
+  "106": {
+    "exercise": "1.11.106",
+    "pages": "400–404",
+    "text": "Use a proofreading checklist to identify spelling, grammar, punctuation and layout issues. Distinguish editorial problems from design issues. Report each issue to the appropriate person with its priority and location."
+  },
+  "107": {
+    "exercise": "1.11.107",
+    "pages": "405",
+    "text": "Refer back to Exercises 102 and 103. Compare correct and incorrect publication versions, identify differences and explain their possible consequences to the instructor."
+  },
+  "108": {
+    "exercise": "1.11.108",
+    "pages": "406",
+    "text": "Identify risks arising from incomplete or incorrect publishing requirements, particularly copyright and other legal concerns. Explain why requirements, permissions and content checks should be established before publication."
+  },
+  "109": {
+    "exercise": "1.11.109",
+    "pages": "407–408",
+    "text": "Study examples of errors in a published paper and the appropriate correction process. Distinguish unintended errors from other publication problems. Discuss how a publisher should address inaccuracies after release."
+  },
+  "110": {
+    "exercise": "1.12.110",
+    "pages": "409–410",
+    "text": "Use the specified title-page template and convert the supplied content into a draft publication. Retain the required structure and apply the appropriate formatting tools. Review the draft against the template."
+  },
+  "111": {
+    "exercise": "1.12.111",
+    "pages": "411",
+    "text": "Identify a design-related issue in the supplied material. Explain the issue clearly and escalate it to the supervisor rather than making an unapproved change to the requirements. Record the guidance received."
+  },
+  "112": {
+    "exercise": "1.12.112",
+    "pages": "412–413",
+    "text": "Analyse the requester or user's design feedback. Identify the required changes, revise the draft and check that the new design addresses the feedback without introducing unrelated changes."
+  },
+  "113": {
+    "exercise": "1.12.113",
+    "pages": "414–415",
+    "text": "Design and format the assigned content according to established requirements. Arrange text and graphics, apply the required layout and review the resulting publication against the supplied specification."
+  },
+  "114": {
+    "exercise": "1.12.114",
+    "pages": "416–417",
+    "text": "Read the client's review comments and identify the necessary revisions. Modify the formatted content accordingly and compare the revised design with the original. Check that all agreed corrections are addressed."
+  },
+  "115": {
+    "exercise": "1.12.115",
+    "pages": "418",
+    "text": "Review quality-assurance or pre-press feedback on a draft publication. Apply the required corrections to the design and formatted content, validate it again and prepare the corrected draft."
+  },
+  "116": {
+    "exercise": "1.12.116",
+    "pages": "419",
+    "text": "Observe or discuss the publication and printing methods demonstrated during instructor-arranged training or an industrial visit. Identify the main production stages and report the methods observed to the instructor."
+  },
+  "117": {
+    "exercise": "1.12.117",
+    "pages": "419–420",
+    "text": "Convert the assigned A4 design into A5 and A3 versions using the given specifications. Adjust layout and elements to suit the new page sizes. Verify dimensions and required production output."
+  },
+  "118": {
+    "exercise": "1.12.118",
+    "pages": "421",
+    "text": "Store the final publication in the organisation's database or approved storage location. Identify the correct latest version and organise it for reliable retrieval and long-term storage. Keep the earlier version as required by the workflow."
+  },
+  "119": {
+    "exercise": "1.12.119",
+    "pages": "422",
+    "text": "Identify industrial standards relevant to publishing as described in the exercise. Compare the finished output with the applicable specifications and explain any non-compliance before release."
+  }
+});
+const DTPO_NOTES_WORKSPACE = 'bharat-ratna-dr.-babasaheb-ambedkar-government-iti-mumbai-01-desktop-publishing-operator-dtpo--10-08-2026-to-31-05-2027';
+
 const PlanViewer = {
   current:null,
   find(type,no){const list=type==='practical'?DATA.practicals:type==='theory'?DATA.theory:[];return list.find(x=>x.no===no)||list.find(x=>String(x.no)===String(no));},
@@ -1868,8 +2468,16 @@ const PlanViewer = {
     }
     if(isStudent||SESSION.role==='instructor'){
       const materials=this.node('div',undefined,'plan-materials');materials.append(this.node('h4',isStudent?'Teaching Materials':'Teaching Materials (for students)'));
+      // These short notes apply only to the real DTPO batch, not synthetic or other-trade workspaces.
+      const shortNote=type==='practical'&&window.V15Sync?.workspaceId===DTPO_NOTES_WORKSPACE&&Object.prototype.hasOwnProperty.call(DTPO_NIMI_SHORT_NOTES_2022,String(item.no))?DTPO_NIMI_SHORT_NOTES_2022[String(item.no)]:null;
+      if(shortNote){
+        const section=this.node('div',undefined,'callout');
+        section.append(this.node('h4','Short practical notes'),this.node('p',shortNote.text),this.node('p','Reference: NIMI DTPO Trade Practical (NSQF Level 3, Revised 2022), Exercise '+shortNote.exercise+', printed page '+shortNote.pages+'.','muted'));
+        section.append(this.node('p','Revision aid; follow the instructor and the full practical exercise.','muted'));
+        materials.append(section);
+      }
       if(isStudent){
-        let count=0;
+        let count=shortNote?1:0;
         for(const [key,label,youtube] of [['pdfLink','Open Notes PDF',false],['youtubeLink','Watch on YouTube',true]]){const href=this.safeMaterialUrl(m[key],youtube);if(href){const p=this.node('p'),a=this.node('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);materials.append(p);count++;}}
         if(!count)materials.append(this.node('p','No valid teaching-material links are available yet.','muted'));
       }else{
