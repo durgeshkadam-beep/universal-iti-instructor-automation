@@ -2433,6 +2433,1308 @@ const DTPO_NIMI_SHORT_NOTES_2022 = Object.freeze({
     "text": "Identify industrial standards relevant to publishing as described in the exercise. Compare the finished output with the applicable specifications and explain any non-compliance before release."
   }
 });
+// Original supplementary practice guides and revision questions, mapped to NIMI exercises.
+const DTPO_NIMI_EXPANDED_GUIDES_2022 = Object.freeze({
+  "1": {
+    "steps": [
+      "Make two identification charts: external devices and internal components, with their functions",
+      "Locate processor socket, memory slots, storage connectors, power supply and cooling fans",
+      "With power disconnected and instructor guidance, fit compatible CPU, cooler, RAM and drives, then connect power/data cables",
+      "Inspect connections and demonstrate startup."
+    ],
+    "output": "Completed component/function charts and supervised assembly.",
+    "viva": "What is the function of RAM? It temporarily holds data and instructions in active use."
+  },
+  "2": {
+    "steps": [
+      "Check hardware compatibility and Windows licence",
+      "back up files and obtain authorised installation media",
+      "Practise upgrade or clean installation on a designated training PC, following the setup screens",
+      "After installation, check updates and drivers, then explore sign-in, Start, search and File Explorer."
+    ],
+    "output": "A functioning Windows installation or supervised installation demonstration.",
+    "viva": "Why back up before clean installation? The selected drive may be erased."
+  },
+  "3": {
+    "steps": [
+      "Open This PC and identify the removable drive",
+      "scan it using the approved security software",
+      "Copy sample files to the designated folder, verify them and eject the drive",
+      "Add a USB/network printer and scanner through Settings",
+      "Check printer connection, driver, queue and test page",
+      "scan and save a sample document."
+    ],
+    "output": "Transferred files, printer test and readable scan.",
+    "viva": "What does the print spooler do? It manages queued printing jobs."
+  },
+  "4": {
+    "steps": [
+      "Search for a known file from the taskbar and then in File Explorer",
+      "Pin and unpin a folder in Quick Access, change the view and locate Recycle Bin",
+      "Create a compressed folder and extract its contents to a new location",
+      "Sign in to an approved OneDrive account, sync a sample file and test view/edit permissions."
+    ],
+    "output": "An extracted folder and correctly permissioned sample cloud file.",
+    "viva": "What is the purpose of ZIP? To package files and often reduce storage size."
+  },
+  "5": {
+    "steps": [
+      "Open Settings > Personalization and change background, themes and lock screen",
+      "Use desktop icon settings and View to change visible icons and their size",
+      "Explore display scaling and notifications",
+      "Under Accounts, inspect user and sign-in settings, practising changes only on an authorised test account."
+    ],
+    "output": "Customised desktop and demonstrated account settings.",
+    "viva": "What distinguishes a standard user from an administrator? Administrative rights permit system-wide changes."
+  },
+  "6": {
+    "steps": [
+      "Start Notepad and type the instructor's sample",
+      "Enable Word Wrap and adjust the font display",
+      "Use Find, Replace, Go To and Undo to edit the text",
+      "Set paper size, margins and orientation in Page Setup where available",
+      "Save as a TXT file and reopen it."
+    ],
+    "output": "Correctly named plain-text file with the requested edits.",
+    "viva": "Does a TXT file retain rich character formatting? No."
+  },
+  "7": {
+    "steps": [
+      "Open WordPad on a system where available and enter the assigned text",
+      "Format the heading bold, underlined and centred",
+      "Apply the specified first-line indent, 1.15 spacing and justified paragraph alignment",
+      "Insert a picture and explore zoom, ruler and page setup",
+      "Save the formatted document in a supported format."
+    ],
+    "output": "A formatted document with text and an image.",
+    "viva": "How does WordPad differ from Notepad? It supports rich text formatting and images."
+  },
+  "8": {
+    "steps": [
+      "Create a new Paint canvas and adjust its size if required",
+      "Draw an ellipse, apply a fill colour and add an inner ellipse",
+      "Use the Text tool to add the logo name",
+      "Draw a second composition such as scenery using lines, shapes and brush tools",
+      "Save and inspect the image."
+    ],
+    "output": "A simple logo and scenery drawing.",
+    "viva": "Which tool fills an enclosed region? The fill or paint bucket tool."
+  },
+  "9": {
+    "steps": [
+      "Open the instructor-approved typing tutor and choose the beginner lesson",
+      "Place fingers on ASDF and JKL",
+      "with index fingers on F and J",
+      "Practise lower and uppercase letters using the appropriate Shift key",
+      "Progress to numbers and punctuation",
+      "Select a timed test and record the speed and accuracy."
+    ],
+    "output": "Typing test result showing words per minute and accuracy.",
+    "viva": "Why are F and J marked? They help locate the home row by touch."
+  },
+  "10": {
+    "steps": [
+      "Choose File > New > Blank document",
+      "Identify the title bar, Ribbon tabs, document area and quick-access commands",
+      "Type sample text and apply basic emphasis, bullets or numbering",
+      "Insert a picture, shape or other assigned object",
+      "Use Ctrl+F1 to toggle the Ribbon and save using File > Save As."
+    ],
+    "output": "A saved Word document with text and an inserted object.",
+    "viva": "What is the Ribbon? A collection of tabs and command groups."
+  },
+  "11": {
+    "steps": [
+      "Create a blank document and enter the assigned passage",
+      "Format headings and body text, insert a suitable picture or shape",
+      "Save in the specified folder using a descriptive DOCX filename",
+      "Rename through File Explorer or the available Word file controls after saving",
+      "Reopen and verify the renamed document."
+    ],
+    "output": "A correctly named editable Word file.",
+    "viva": "What is the difference between Save and Save As? Save updates the current file; Save As can create another file or format."
+  },
+  "12": {
+    "steps": [
+      "Open Word's New screen and select a template suited to the assigned task",
+      "Identify the template's placeholder text and layout",
+      "Replace the sample information with the supplied content",
+      "Keep the heading and paragraph styles consistent",
+      "Save as a new document without modifying the original template."
+    ],
+    "output": "A completed document based on a template.",
+    "viva": "Why use a template? It provides a reusable document structure and formatting."
+  },
+  "13": {
+    "steps": [
+      "Type a heading and sample paragraphs",
+      "Select characters and change font, size, colour, bold, italic or underline",
+      "Use the paragraph controls for alignment, indent and spacing",
+      "Compare different formatting styles",
+      "Use Clear All Formatting on selected text and apply the required style again."
+    ],
+    "output": "A consistently formatted sample document.",
+    "viva": "How does character formatting differ from paragraph formatting? One applies to text characters, the other to paragraph layout."
+  },
+  "14": {
+    "steps": [
+      "Open Insert > Table and create the required grid",
+      "Enter headings and sample records",
+      "Select rows, columns or cells to change their dimensions or insert/delete them",
+      "Use Table Design for borders, shading and styles",
+      "Convert suitable delimited text into a table and convert a copy back to text."
+    ],
+    "output": "A formatted table and successful conversion example.",
+    "viva": "What is a merged cell? A single cell formed by joining adjacent cells."
+  },
+  "15": {
+    "steps": [
+      "Set the required paper size, orientation and margins from Layout",
+      "Enter or select the article text",
+      "Use Columns to create the required newsletter layout and adjust column spacing",
+      "Inspect the page breaks and print preview",
+      "Save the final document."
+    ],
+    "output": "A newsletter-style page with correct margins and columns.",
+    "viva": "What does landscape orientation mean? The page is wider than it is tall."
+  },
+  "16": {
+    "steps": [
+      "Open File > Options > Proofing > AutoCorrect Options",
+      "Enter a sample abbreviation in Replace and its intended expansion in With",
+      "Add the entry and test it by typing followed by a space",
+      "Edit or remove the custom entry as needed",
+      "Confirm that other text remains correct."
+    ],
+    "output": "A tested AutoCorrect entry and sample result.",
+    "viva": "What is AutoCorrect used for? Automatically replacing specified typed sequences or common errors."
+  },
+  "17": {
+    "steps": [
+      "Use Insert to add a header, footer and page number",
+      "Insert symbols and equations using their dedicated commands",
+      "Add a footnote/endnote through References and practise citations as specified in the syllabus",
+      "Insert a picture or clip art, then examine the document in print view."
+    ],
+    "output": "A document demonstrating all assigned inserted elements.",
+    "viva": "How does a footnote differ from an endnote? A footnote appears on its page; an endnote appears at the end of a section or document."
+  },
+  "18": {
+    "steps": [
+      "Open the header/footer area and adjust its text, alignment and position",
+      "Insert or select a picture and explore its contextual Picture Format tab",
+      "Resize and position it without distortion",
+      "Practise text wrapping such as square or tight where appropriate",
+      "Inspect the surrounding text and page layout."
+    ],
+    "output": "A document with a formatted header/footer and neatly wrapped picture.",
+    "viva": "What does text wrapping control? How text flows around an object."
+  },
+  "19": {
+    "steps": [
+      "Open Design > Page Borders and select a border style, colour and width",
+      "Apply a border to the required page or section",
+      "Select words or a paragraph and apply shading",
+      "Change the page background colour and then practise removing it",
+      "Review the appearance in Print Preview."
+    ],
+    "output": "A document showing page borders, paragraph shading and background changes.",
+    "viva": "How is shading different from a border? Shading fills an area; a border outlines it."
+  },
+  "20": {
+    "steps": [
+      "Select meaningful text and insert a hyperlink to the assigned target",
+      "Select a document location and create a named bookmark",
+      "Insert a cross-reference to a heading, bookmark or other eligible item",
+      "Test both internal and external links and update references if needed."
+    ],
+    "output": "Working hyperlinks, bookmark and cross-reference.",
+    "viva": "What is a bookmark? A named location or selection within a document."
+  },
+  "21": {
+    "steps": [
+      "Enter a passage with intentional spelling and grammar errors",
+      "Use Review tools to inspect suggestions and choose appropriate corrections",
+      "Select a word and explore synonyms or Thesaurus",
+      "Translate selected text using the translation tool where available",
+      "Proofread the revised paragraph."
+    ],
+    "output": "A corrected passage with a checked translation.",
+    "viva": "Why should suggestions not be accepted blindly? Software may misunderstand the intended context."
+  },
+  "22": {
+    "steps": [
+      "Prepare a main letter with consistent layout and a recipient list with labelled fields",
+      "Open Mailings > Start Mail Merge and select Letters",
+      "Choose the data source, insert merge fields and preview each personalised result",
+      "Finish the merge to a new document, print or other approved output."
+    ],
+    "output": "Personalised letters matching the correct recipient records.",
+    "viva": "What is a merge field? A placeholder populated with information from the data source."
+  },
+  "23": {
+    "steps": [
+      "Choose a simple repetitive formatting task",
+      "Start Record Macro from the available Word macro controls and give it a suitable name",
+      "Perform the commands in sequence and stop recording",
+      "Run the macro on another sample and compare results",
+      "Save the macro-enabled file only if required."
+    ],
+    "output": "A recorded macro that reproduces its intended task.",
+    "viva": "Why should unknown macros be avoided? They can execute untrusted code."
+  },
+  "24": {
+    "steps": [
+      "Practise opening, saving and editing a document with keyboard commands",
+      "Use Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+A on sample text",
+      "Practise navigation and text selection with the keyboard",
+      "Compare the mouse shortcuts illustrated in the book",
+      "Complete the same task with reduced mouse use."
+    ],
+    "output": "Demonstration of common editing and navigation shortcuts.",
+    "viva": "What does Ctrl+Z do? It undoes the previous supported action."
+  },
+  "25": {
+    "steps": [
+      "Use Windows language settings to add the required language and keyboard on a training PC",
+      "Switch the input language and type the supplied text in both languages",
+      "Choose suitable fonts and check the script displays correctly",
+      "Practise Word dictation where available with instructor-approved sample text",
+      "Proofread and save."
+    ],
+    "output": "An editable bilingual document with verified characters.",
+    "viva": "Why is language input important? It determines the keyboard mapping and script entered."
+  },
+  "26": {
+    "steps": [
+      "Enter the assigned records with column headings",
+      "Select the complete table and sort by the required field",
+      "Format dates, numbers, alignment and font",
+      "Adjust row height and column width",
+      "Apply cell patterns/fills and verify that sorting kept each record intact."
+    ],
+    "output": "A sorted and formatted spreadsheet.",
+    "viva": "Why select the full dataset before sorting? Related values must remain together in each row."
+  },
+  "27": {
+    "steps": [
+      "Open Quick Access Toolbar customisation",
+      "Add common commands and remove unused ones",
+      "Choose More Commands to add a command that is not on the Ribbon",
+      "Test the shortcut controls",
+      "Use the translation option on a sample cell or text and check its meaning."
+    ],
+    "output": "A customised toolbar and checked translated sample.",
+    "viva": "What is the Quick Access Toolbar? A configurable set of frequently used commands."
+  },
+  "28": {
+    "steps": [
+      "Open the Data tab and choose a suitable Get Data/Power Query source",
+      "Locate the authorised sample data file or product dataset",
+      "Preview its fields and data types",
+      "Select or transform the required records and load them into a worksheet",
+      "Inspect the imported values and headers."
+    ],
+    "output": "An imported Excel table with accurate records.",
+    "viva": "What is Power Query used for? Connecting to, transforming and loading data."
+  },
+  "29": {
+    "steps": [
+      "Select cells intended for data entry and unlock them in Format Cells > Protection",
+      "Protect the sheet using Review",
+      "Select an input cell and create a Data Validation list from permitted values",
+      "Test an allowed entry and an invalid entry",
+      "Check that locked cells cannot be edited."
+    ],
+    "output": "A protected worksheet with a working dropdown.",
+    "viva": "Does the Locked property work without sheet protection? No, worksheet protection must be enabled."
+  },
+  "30": {
+    "steps": [
+      "Select a data range and apply a Conditional Formatting rule",
+      "Freeze the header row or selected panes and test scrolling",
+      "Filter records using their column headings",
+      "Test AND with several logical conditions, then IF and nested IF on sample values",
+      "Verify both true and false cases."
+    ],
+    "output": "A workbook showing filters, formatting and correctly evaluated formulas.",
+    "viva": "What does AND return? TRUE only when all supplied conditions are true."
+  },
+  "31": {
+    "steps": [
+      "Open PowerPoint and create a blank presentation or choose the assigned theme",
+      "Identify Home, Insert, Design, Transitions, Animations and Slide Show tabs",
+      "Add slides with suitable layouts and reorder them",
+      "Use the basic Ribbon commands to enter content",
+      "Save as PPTX and preview the show."
+    ],
+    "output": "An editable presentation with correctly ordered slides.",
+    "viva": "What is a slide layout? A predefined arrangement of placeholders."
+  },
+  "32": {
+    "steps": [
+      "Insert text in a placeholder or text box",
+      "Select the heading and format its font, size, colour and emphasis",
+      "Adjust paragraph alignment and bullet indentation",
+      "Compare the text with other slides for consistency",
+      "Preview the slide at presentation size."
+    ],
+    "output": "A readable, consistently formatted slide.",
+    "viva": "What is the purpose of text hierarchy? To distinguish headings, subheadings and body content."
+  },
+  "33": {
+    "steps": [
+      "Open an assigned slide and insert a picture from a permitted file",
+      "Add a shape and another required object",
+      "Resize and move objects using the handles and format controls",
+      "Align and arrange overlapping objects in the intended order",
+      "Preview and save."
+    ],
+    "output": "A slide containing properly positioned objects.",
+    "viva": "How can an object be moved in front of another? Use the arrangement/order controls."
+  },
+  "34": {
+    "steps": [
+      "Choose Insert > Table and specify rows and columns",
+      "Type the assigned headings and values",
+      "Use Table Design to apply a suitable style, borders and fills",
+      "Use Layout to adjust row and column dimensions or add/remove cells",
+      "Inspect the slide show for legibility."
+    ],
+    "output": "A PowerPoint slide containing an appropriately sized table.",
+    "viva": "Why adjust table cell dimensions? To fit the data without clipping or crowding."
+  },
+  "35": {
+    "steps": [
+      "Insert the DGT logo and apply the Grow & Turn entrance effect as illustrated, with duration 5 seconds and delay 2 seconds",
+      "Add a text box with Zoom entrance (2.25 seconds) and use Add Animation for Zoom exit (2.50 seconds), using the specified delays",
+      "Duplicate the text box and practise emphasis and effect options",
+      "Apply Push to slides, then change the second slide to Split",
+      "Test the timing and remove an unwanted transition using None."
+    ],
+    "output": "A saved PPTX demonstrating multiple object animations and slide transitions in sequence.",
+    "viva": "Animation affects slide objects; transition controls the movement between slides. What key starts the show? F5."
+  },
+  "36": {
+    "steps": [
+      "Open the earlier presentation and choose the second slide",
+      "Insert > Shapes > Action Buttons and draw the required button",
+      "In Action Settings choose Mouse Click, Hyperlink to and the designated URL or slide",
+      "Test the action in Slide Show",
+      "Select Slide Show > Rehearse Timings, present each slide and review saved timings."
+    ],
+    "output": "A functioning action button and rehearsed presentation.",
+    "viva": "What does Rehearse Timings record? The time spent presenting each slide."
+  },
+  "37": {
+    "steps": [
+      "Connect the printer to the authorised network and confirm it is powered on",
+      "In Windows Settings open Printers & scanners and choose Add device",
+      "Select the correct printer or use the manual-add option",
+      "Install the approved driver if required",
+      "Print a test page."
+    ],
+    "output": "A correctly configured network printer and test output.",
+    "viva": "Why must the computer and wireless printer be on the appropriate network? To allow device discovery and communication."
+  },
+  "38": {
+    "steps": [
+      "On the host computer open printer properties and enable sharing as authorised",
+      "Connect the second PC to the shared printer using the approved network path",
+      "Share a sample folder with only required permissions",
+      "From the second computer open the shared folder and print a test file",
+      "Remove unnecessary access after practice."
+    ],
+    "output": "A successful peer-to-peer file and printer sharing test.",
+    "viva": "What is peer-to-peer networking? Computers share resources directly without requiring a dedicated central server."
+  },
+  "39": {
+    "steps": [
+      "Open Microsoft Edge and enter the assigned search query",
+      "Identify the address bar, search result links, tabs, Back and Refresh controls",
+      "Open relevant results and compare their information",
+      "Repeat the exercise in two other available browsers as required by the syllabus",
+      "Record the useful source links."
+    ],
+    "output": "A short record of relevant web sources and browser observations.",
+    "viva": "How is a browser different from a search engine? The browser opens webpages; the search engine helps locate them."
+  },
+  "40": {
+    "steps": [
+      "Sign in to the approved training mail account or create one with permission",
+      "Compose a message with a clear subject and attach the sample file",
+      "Check addresses and send to an authorised recipient",
+      "Practise adding contacts and reviewing the address book",
+      "Explore inbox priority controls."
+    ],
+    "output": "A test email with the correct attachment and organised contact.",
+    "viva": "What is the purpose of an address book? To store and retrieve contact details."
+  },
+  "41": {
+    "steps": [
+      "Install or open the approved communication application",
+      "Add an authorised training contact and send a text message",
+      "Practise voice and video calls with consent",
+      "Follow the desktop-linking procedure where supported",
+      "Disconnect the session on the shared PC after use."
+    ],
+    "output": "Demonstrated text, voice/video and desktop connection.",
+    "viva": "Why should linked sessions be removed from shared PCs? To prevent unauthorised access to messages."
+  },
+  "42": {
+    "steps": [
+      "Look up the meaning of assigned words using an online dictionary",
+      "Translate a short passage and compare it with the original",
+      "Create a sample Google document in online storage",
+      "Share it using an email link with the correct permission",
+      "Ask the authorised recipient to verify access."
+    ],
+    "output": "A shared sample document and checked translation.",
+    "viva": "What is the difference between viewer and editor access? Viewers can read; editors can modify content."
+  },
+  "43": {
+    "steps": [
+      "Explore the approved download manager and its queue or progress controls",
+      "Practise downloading and uploading only authorised video content using permitted provider features",
+      "Search for an assigned location in Maps",
+      "Explore map views and the corresponding Earth view",
+      "Record the location or exercise result."
+    ],
+    "output": "A demonstration of permitted transfer and map navigation.",
+    "viva": "What is a download manager used for? Managing and tracking file downloads."
+  },
+  "44": {
+    "steps": [
+      "Save and close active work",
+      "Open Windows Update and check for available updates",
+      "Review the status and follow the instructor's update procedure",
+      "Open the Office account/update settings and check available updates",
+      "Verify the installed version or update status after any approved restart."
+    ],
+    "output": "An update status report for Windows and Office.",
+    "viva": "Why install approved security updates? To address known vulnerabilities and reliability issues."
+  },
+  "45": {
+    "steps": [
+      "Open Outlook and use Add Account with authorised training credentials",
+      "Confirm incoming/outgoing mail through a sample message",
+      "Configure a supported mobile email app",
+      "Review the book's communication-tool examples and use supported equivalents if needed",
+      "Sign out of shared equipment."
+    ],
+    "output": "Verified email account setup and test communication.",
+    "viva": "What is the purpose of an email client? To access, organise and send messages."
+  },
+  "46": {
+    "steps": [
+      "Identify the type of publishing file needed for the exercise",
+      "Locate an approved source and download the file to the designated folder",
+      "Inspect its extension and open it using the appropriate DTP application",
+      "Save a working copy separately",
+      "Verify the content and format before editing."
+    ],
+    "output": "A downloaded, usable publishing file and working copy.",
+    "viva": "Why keep the original downloaded file unchanged? It provides a recovery and comparison copy."
+  },
+  "47": {
+    "steps": [
+      "Determine the image subject and required publication size",
+      "Obtain a suitable image from an authorised source",
+      "Insert or place it in the document",
+      "Resize proportionally and position it without obscuring text",
+      "Check the source permission and output quality."
+    ],
+    "output": "A publication with a suitable, correctly positioned image.",
+    "viva": "Why avoid enlarging a low-resolution image excessively? It may appear blurred or pixelated."
+  },
+  "48": {
+    "steps": [
+      "Identify the network connection and examine its properties on an approved PC",
+      "Connect to the designated Wi-Fi network using the authorised security settings",
+      "Review the security protocol and access controls illustrated in the manual",
+      "Verify connection without exposing passwords",
+      "Report suspicious or unrecognised network connections."
+    ],
+    "output": "A supervised connection with documented security settings.",
+    "viva": "Why use protected Wi-Fi? Encryption and authentication reduce unauthorised access."
+  },
+  "49": {
+    "steps": [
+      "Connect and switch on the scanner",
+      "Place the original correctly on the glass or feeder",
+      "Choose the scanner application, file type and scan settings",
+      "Preview, scan and save to the instructor's folder",
+      "Reopen the file and check orientation, completeness and readability."
+    ],
+    "output": "A correctly named scanned document or image.",
+    "viva": "What does scan resolution affect? The amount of detail captured and the resulting file size."
+  },
+  "50": {
+    "steps": [
+      "Check the printer supports the required photo paper or card size",
+      "Prepare the input tray and load paper with the printable side in the correct direction for that printer",
+      "Adjust guides without squeezing the stack",
+      "Select the matching paper type in print preferences",
+      "Inspect the feed before printing."
+    ],
+    "output": "Correctly loaded media and matching printer setting.",
+    "viva": "Why choose the correct media type? The printer uses it to select suitable printing behaviour."
+  },
+  "51": {
+    "steps": [
+      "Open the assigned image in the Windows photo application",
+      "Select the print command and the intended printer",
+      "Set paper size, orientation, quality and photo fit",
+      "Inspect the preview to avoid unintended cropping",
+      "Print the photo as authorised and examine the result."
+    ],
+    "output": "A photo printed with the intended layout.",
+    "viva": "What does print preview help detect? Incorrect scaling, orientation and cropping."
+  },
+  "52": {
+    "steps": [
+      "Open the application's Print window",
+      "Select the printer and open Properties/Preferences",
+      "Explore paper type, size, quality and other supported print-job settings",
+      "Change only the assigned options",
+      "Compare preview and printed result if a test print is authorised."
+    ],
+    "output": "A documented set of correct printer preferences.",
+    "viva": "What is the difference between paper size and media type? Size describes dimensions; media type describes the material."
+  },
+  "53": {
+    "steps": [
+      "Open the selected printer's advanced or features tab",
+      "Locate the paper-size list and inspect available preset options",
+      "Select the assigned size and supported special features",
+      "Match settings to the actual paper and printer",
+      "Verify preview before submitting the job."
+    ],
+    "output": "A correctly configured special-size print job.",
+    "viva": "Why do available print settings vary? They depend on the printer model and installed driver."
+  },
+  "54": {
+    "steps": [
+      "List the printer's main specifications such as speed, resolution, connectivity and media support",
+      "Compare its functions with the assigned use",
+      "Identify whether scanning, copying or other newer capabilities are included",
+      "Discuss the appropriate model/features for the intended work",
+      "Record the comparison."
+    ],
+    "output": "A comparison of printer features and intended applications.",
+    "viva": "What is DPI in printing? Dots per inch, a measure associated with print resolution."
+  },
+  "55": {
+    "steps": [
+      "Launch InDesign and open a sample document",
+      "Identify the Tools panel, document window and major panels",
+      "Open and close required panels from Window",
+      "Rearrange or dock panels and select a suitable workspace",
+      "Restore the workspace if required."
+    ],
+    "output": "A correctly arranged InDesign workspace.",
+    "viva": "What is a workspace? The arrangement of panels and interface controls."
+  },
+  "56": {
+    "steps": [
+      "Create a document using the specified page size, orientation and margins",
+      "Use the Pages panel to add, select or arrange pages",
+      "Position text and graphic frames inside the layout",
+      "Review page consistency and document structure",
+      "Save the INDD file."
+    ],
+    "output": "A multi-page InDesign document with the required layout.",
+    "viva": "What is a text frame? A container for text on an InDesign page."
+  },
+  "57": {
+    "steps": [
+      "Select a paragraph and create a paragraph style from its formatting",
+      "Create a character style for selected words or characters",
+      "Apply both styles to other text and modify them",
+      "Use Edit > Find/Change on a sample passage",
+      "Review the changed text and save."
+    ],
+    "output": "A document demonstrating reusable text styles and Find/Change.",
+    "viva": "What differs between paragraph and character styles? Paragraph styles control whole paragraphs; character styles target selected characters."
+  },
+  "58": {
+    "steps": [
+      "Place the cursor in a text frame and use Table > Insert Table",
+      "Enter the required data",
+      "Select cells, rows or columns and adjust dimensions",
+      "Practise insert/delete, navigation, copy and movement operations",
+      "Apply suitable cell formatting and save."
+    ],
+    "output": "An InDesign document with an edited, readable table.",
+    "viva": "Why use cell and table controls? To organise tabular data precisely."
+  },
+  "59": {
+    "steps": [
+      "Use the Pencil tool to create and modify paths",
+      "Explore corner options and live corners on suitable objects",
+      "Apply font formatting to assigned text",
+      "Use Gradient and the Gradient panel to set colour transitions",
+      "Compare the appearance and save the design."
+    ],
+    "output": "A page showing drawing, corner, text and gradient operations.",
+    "viva": "What is a gradient? A gradual transition between colours or tones."
+  },
+  "60": {
+    "steps": [
+      "Place a graphic and sample a colour using the Eyedropper",
+      "Create and apply reusable swatches",
+      "Compare spot and process colours using the swatch settings",
+      "Apply different blending modes to overlapping objects",
+      "Review colour appearance for the intended output."
+    ],
+    "output": "A design demonstrating sampled colours, swatches and blending.",
+    "viva": "How do spot colours differ from process colours? Spot colours use a specified ink; process colours are produced by combining process inks."
+  },
+  "61": {
+    "steps": [
+      "Open the finished INDD document and choose File > Export",
+      "Select Adobe PDF (Interactive) for the assigned interactive output",
+      "Export a separate Adobe PDF (Print) with suitable page and quality settings",
+      "Export selected pages as JPEG",
+      "Open each result and confirm the page range and appearance."
+    ],
+    "output": "Separate interactive PDF, print PDF and JPEG outputs.",
+    "viva": "Why choose different export formats? Each is intended for different output and distribution requirements."
+  },
+  "62": {
+    "steps": [
+      "Open File > Print and select the intended printer",
+      "Specify the assigned pages or page range",
+      "Review paper dimensions, orientation and other output controls",
+      "Inspect the print preview",
+      "Print a test if authorised and compare with the document."
+    ],
+    "output": "A correctly configured InDesign print job.",
+    "viva": "Why check the page range? To avoid missing pages or printing unnecessary ones."
+  },
+  "63": {
+    "steps": [
+      "Start Illustrator and create a new artboard",
+      "Sketch the logo concept using simple vector objects",
+      "Use shape/path tools and adjust fill and stroke",
+      "Add the required text and align the elements",
+      "Inspect the logo at multiple sizes and save the AI file."
+    ],
+    "output": "Editable vector logo.",
+    "viva": "Why use vectors for logos? They can be resized without pixel-based loss of edge detail."
+  },
+  "64": {
+    "steps": [
+      "Create a reference or sketch for the illustration",
+      "Draw the main forms with shape and path tools",
+      "Refine anchor points and curves",
+      "Arrange individual objects and apply suitable fills and strokes",
+      "Inspect the vector artwork at a larger zoom and save."
+    ],
+    "output": "A scalable vector illustration.",
+    "viva": "What is an anchor point? A point defining the shape or direction of a vector path."
+  },
+  "65": {
+    "steps": [
+      "Place the assigned photograph into Illustrator",
+      "Select it and explore Image Trace settings",
+      "Compare tracing modes and the resulting shapes",
+      "Expand the trace when editable paths are required",
+      "Refine unwanted details and save the vector version separately."
+    ],
+    "output": "A vectorised photograph with editable paths after expansion.",
+    "viva": "What does Image Trace do? Converts raster image content into vector shapes."
+  },
+  "66": {
+    "steps": [
+      "Choose a simple visual idea that represents the assigned identity",
+      "Construct the iconic symbol using vector shapes and paths",
+      "Combine and refine forms, alignment and colour",
+      "Remove details that make the symbol unclear",
+      "Test the icon at small and large sizes."
+    ],
+    "output": "A recognisable iconic vector logo.",
+    "viva": "Why test a logo at small sizes? Fine details may become difficult to recognise."
+  },
+  "67": {
+    "steps": [
+      "Choose the name and appropriate typeface",
+      "Create the wordmark and refine letter spacing and alignment",
+      "Explore the letterform styling illustrated in the exercise",
+      "Compare alternate layouts and colours",
+      "Save the editable typography design."
+    ],
+    "output": "A legible, balanced typographic logo.",
+    "viva": "What is a typographic logo? A logo whose identity is primarily expressed through lettering."
+  },
+  "68": {
+    "steps": [
+      "Review the vintage design style in the exercise",
+      "Create the main badge or emblem with vector shapes",
+      "Add suitable lettering and supporting decorative elements",
+      "Adjust spacing, colour and arrangement to achieve the intended appearance",
+      "Compare the design at different sizes."
+    ],
+    "output": "An editable vintage-style logo.",
+    "viva": "What gives a vintage logo its character? Period-inspired lettering, shapes and decorative treatment."
+  },
+  "69": {
+    "steps": [
+      "Create vector graphics for the assigned design",
+      "Practise typeface selection and arrangement",
+      "Set up the panels for the trifold brochure and place text and graphics in the correct order",
+      "Use guides/alignment to keep the layout consistent",
+      "Review panel sequence and readability."
+    ],
+    "output": "A vector artwork and organised brochure layout.",
+    "viva": "Why is panel order important in a trifold brochure? The panels must read correctly after folding."
+  },
+  "70": {
+    "steps": [
+      "Open a sample photograph and create a working copy",
+      "Use the assigned photo-editing controls to improve the image",
+      "Insert additional image or design elements into the composition",
+      "Adjust their placement and appearance",
+      "Save the edited file while keeping the source image intact."
+    ],
+    "output": "A saved Photoshop composition.",
+    "viva": "Why preserve the original photograph? To retain an unchanged reference and recovery copy."
+  },
+  "71": {
+    "steps": [
+      "Explore the selection, crop and slice tool groups",
+      "Practise measurement, retouching and painting tools on suitable image areas",
+      "Add drawing and type elements",
+      "Use zoom and navigation controls to inspect details",
+      "Compare results and record the function of each tool group."
+    ],
+    "output": "A sample image demonstrating the assigned Photoshop tools.",
+    "viva": "What is the difference between Crop and Zoom? Crop changes image boundaries; Zoom changes the view."
+  },
+  "72": {
+    "steps": [
+      "Open the Layers panel and identify the background and existing layers",
+      "Create a new layer and add sample content",
+      "Duplicate a layer and change its stacking order or visibility",
+      "Add a mask and practise hiding part of the layer",
+      "Delete only the assigned test layer and save as PSD."
+    ],
+    "output": "A layered editable Photoshop file.",
+    "viva": "What is a layer mask? A control that hides or reveals portions of a layer without directly deleting its pixels."
+  },
+  "73": {
+    "steps": [
+      "Open Layer Comps and record alternative layer arrangements",
+      "Apply a layer style and modify its settings",
+      "Inspect visibility and arrangement in the Layers panel",
+      "Use the Patch tool on a selected defect and place a new image or background",
+      "Compare the saved layer comps."
+    ],
+    "output": "A Photoshop document with alternate compositions and retouching.",
+    "viva": "What does a layer comp store? A saved configuration of selected layer appearance properties."
+  },
+  "74": {
+    "steps": [
+      "Open the image or layer used for the exercise",
+      "Explore the transparency grid and preferences",
+      "Adjust the layer's transparency or opacity",
+      "Compare the result with other visible layers and sample merged appearance as directed",
+      "Save an editable version preserving transparency where required."
+    ],
+    "output": "A composition showing transparent and partly transparent areas.",
+    "viva": "What happens when layer opacity is reduced? The layers beneath become more visible."
+  },
+  "75": {
+    "steps": [
+      "Inspect the Photoshop menu bar and locate relevant image/layer commands",
+      "Arrange the layers in the required order",
+      "Create the layout using the assigned elements",
+      "Apply appropriate effects and bitmap operations from the exercise",
+      "Compare the resulting image with the original."
+    ],
+    "output": "A composed image showing the assigned arrangement and effects.",
+    "viva": "Why is layer order important? Upper visible layers can cover lower ones."
+  },
+  "76": {
+    "steps": [
+      "Open Photoshop Preferences > Interface where available",
+      "Compare light and dark colour themes",
+      "Practise automatic display of hidden panels and tooltips",
+      "Review text shadow and transformation-value display settings",
+      "Restore the preferred workspace settings after practice."
+    ],
+    "output": "A demonstration of interface preferences.",
+    "viva": "Do interface themes change the actual image colours? No, they change the application's appearance."
+  },
+  "77": {
+    "steps": [
+      "Use the Frame tool or demonstrated frame workflow to place the assigned image",
+      "Explore interactive zoom to inspect the composition",
+      "Add a layer mask and adjust visible areas",
+      "Switch between the relevant Lasso tool variants and refine selections",
+      "Save the composition with its mask intact."
+    ],
+    "output": "An image placed in a frame with a refined mask.",
+    "viva": "What is the benefit of masking rather than erasing? Hidden content can be restored by editing the mask."
+  },
+  "78": {
+    "steps": [
+      "Create or open the assigned image",
+      "Zoom in, zoom out and pan using available navigation controls",
+      "Enable rulers and place guides",
+      "Show the grid and align objects or image elements",
+      "Review the complete composition after returning to a suitable zoom level."
+    ],
+    "output": "An accurately aligned Photoshop composition.",
+    "viva": "Do rulers and guides normally become part of the exported artwork? No."
+  },
+  "79": {
+    "steps": [
+      "Open the sample image and inspect its colour appearance",
+      "Explore the colour adjustment panels demonstrated in the manual",
+      "Make controlled changes and compare the image before and after each adjustment",
+      "Review shadows, midtones and highlights as appropriate",
+      "Save the selected result."
+    ],
+    "output": "A corrected image with a documented before/after comparison.",
+    "viva": "Why compare colour adjustments with the original? To judge improvement and avoid excessive correction."
+  },
+  "80": {
+    "steps": [
+      "Choose the assigned shape tools and draw several forms",
+      "Change fill, stroke, size and positioning as appropriate",
+      "Transform or combine the shapes to match the exercise",
+      "Compare the geometry and arrangement",
+      "Save the shape composition."
+    ],
+    "output": "An editable composition of varied shapes.",
+    "viva": "What is the advantage of shape layers? Their vector-based shapes can be edited separately."
+  },
+  "81": {
+    "steps": [
+      "Use Magic Wand and Lasso to select appropriate image areas",
+      "Practise Warp on a working copy",
+      "Explore the brush/sprayer operation in the exercise",
+      "Compare Dodge, Burn and Sponge effects on suitable areas",
+      "Use Clone Stamp with a sampled source to retouch a defect."
+    ],
+    "output": "An image demonstrating selection, warp and retouching tools.",
+    "viva": "What does Clone Stamp do? Copies sampled pixels from one area to another."
+  },
+  "82": {
+    "steps": [
+      "Create a selection using a suitable selection tool",
+      "Add another area and subtract an unwanted part",
+      "Practise Select > Inverse to target the remaining image",
+      "Apply a controlled edit and verify the affected region",
+      "Deselect when the task is complete."
+    ],
+    "output": "A demonstrated series of selection operations.",
+    "viva": "What does Inverse Selection do? Selects the previously unselected area instead."
+  },
+  "83": {
+    "steps": [
+      "Choose a layer and apply an available preset style",
+      "Open Layer Style and modify parameters to create a custom appearance",
+      "Apply a layer mask to the assigned image and refine it",
+      "Compare the effect with and without the style or mask",
+      "Save the PSD."
+    ],
+    "output": "A styled, masked image with editable layers.",
+    "viva": "What is a layer style? A configurable visual effect associated with a layer."
+  },
+  "84": {
+    "steps": [
+      "Open CorelDRAW and identify the toolbox, document tab, menu and drawing page",
+      "Compare the available workspaces",
+      "Open Tools > Customization and explore toolbar controls",
+      "Create or customise a toolbar with the assigned commands",
+      "Save or restore the workspace."
+    ],
+    "output": "A correctly customised CorelDRAW workspace.",
+    "viva": "What does the toolbox contain? Tools for creating, modifying and filling objects."
+  },
+  "85": {
+    "steps": [
+      "Create straight and curved lines using the appropriate drawing tools",
+      "Draw rectangle, ellipse and other assigned shapes",
+      "Use curve editing controls to refine outlines",
+      "Change outline width, style and colour",
+      "Compare the objects and save the drawing."
+    ],
+    "output": "A CorelDRAW file demonstrating lines, curves and outlines.",
+    "viva": "What distinguishes a curve from a straight line? A curve changes direction along its path."
+  },
+  "86": {
+    "steps": [
+      "Select and arrange multiple CorelDRAW objects",
+      "Practise moving, resizing and changing their order",
+      "Use the Shape tool to select and edit nodes on a suitable curve",
+      "Refine segments and compare object-level and node-level editing",
+      "Save the revised graphic."
+    ],
+    "output": "A modified vector drawing showing node editing.",
+    "viva": "What is node editing? Changing points or segments that define a vector shape."
+  },
+  "87": {
+    "steps": [
+      "Open the colour management controls appropriate to the assigned output",
+      "Apply uniform and other demonstrated fills",
+      "Use Transparency to reveal underlying elements",
+      "Practise suitable special effects on sample objects",
+      "Compare the appearances and select the intended combination."
+    ],
+    "output": "A design showing fill, transparency and effects.",
+    "viva": "What does transparency control? The degree to which underlying content remains visible."
+  },
+  "88": {
+    "steps": [
+      "Explore Pick, Shape, Zoom, curve and drawing tools",
+      "Create rectangles, ellipses and other assigned shapes",
+      "Add and format text, then practise interactive controls",
+      "Sample and apply colours using the colour tools and palette",
+      "Combine the elements into one organised graphic."
+    ],
+    "output": "A finished sample illustrating major toolbox functions.",
+    "viva": "What does the Pick tool do? Selects and transforms objects."
+  },
+  "89": {
+    "steps": [
+      "Add artistic or paragraph text as appropriate for the exercise",
+      "Set font, size and alignment",
+      "Change the input language and type the assigned multilingual text",
+      "Check character support and formatting in the selected fonts",
+      "Review the text layout and save."
+    ],
+    "output": "A CorelDRAW design containing legible multilingual text.",
+    "viva": "Why check font support when typing in another language? Missing glyphs may prevent correct display."
+  },
+  "90": {
+    "steps": [
+      "Open Layout > Page Setup or the version-equivalent command",
+      "Select a preset page size or enter custom width and height",
+      "Set Portrait or Landscape and compare printer page settings",
+      "Select different tools to observe changes in the Property Bar",
+      "Identify standard and status bars."
+    ],
+    "output": "A drawing with correct custom or preset page settings.",
+    "viva": "Why does the Property Bar change? Its controls depend on the selected tool or task."
+  },
+  "91": {
+    "steps": [
+      "Choose a suitable sample template and identify its reusable elements",
+      "Create a drawing from the template",
+      "Apply the assigned object or text styles",
+      "Modify a style and observe its effect",
+      "Save the reusable template and the separate working drawing."
+    ],
+    "output": "A reusable CorelDRAW template and styled sample.",
+    "viva": "What is a benefit of using styles? Consistent formatting across related elements."
+  },
+  "92": {
+    "steps": [
+      "Use File > Import to place supported graphics into a drawing",
+      "Choose the appropriate import settings and position the content",
+      "Export the design to the required file type",
+      "Use the demonstrated web image optimisation controls to compare file size and quality",
+      "Retain the CDR source file."
+    ],
+    "output": "Editable source plus exported image or publication file.",
+    "viva": "Why retain the CDR file? It preserves editable drawing elements."
+  },
+  "93": {
+    "steps": [
+      "Open File > Print and choose the required printer",
+      "Inspect the print preview, page range and layout",
+      "Review commercial print preparation settings or output requirements",
+      "Prepare the requested file for the service provider",
+      "Verify fonts, images and the final output before handoff."
+    ],
+    "output": "A print-ready CorelDRAW job or provider output.",
+    "viva": "Why review print preview before commercial production? To catch layout and output-setting problems early."
+  },
+  "94": {
+    "steps": [
+      "Review the Amazon and Google instance creation screens and the Azure container instance workflow",
+      "Identify region, machine/service configuration and intended use",
+      "With instructor approval, create or simulate the assigned training resource",
+      "Inspect its running status and access settings",
+      "Remove or stop authorised practice resources after completion."
+    ],
+    "output": "A supervised cloud instance demonstration or configuration record.",
+    "viva": "What is a cloud instance? A provisioned computing environment running on a cloud provider."
+  },
+  "95": {
+    "steps": [
+      "Inspect the storage creation workflow for Amazon, Azure and Google",
+      "Select a permitted training location and resource name",
+      "Configure the required access settings without public exposure of private files",
+      "Upload a sample file, list it and test authorised retrieval",
+      "Clean up approved practice resources."
+    ],
+    "output": "A demonstrated storage resource and sample file retrieval.",
+    "viva": "What is a cloud storage bucket? A container for storing objects such as files."
+  },
+  "96": {
+    "steps": [
+      "On an instructor-approved training computer follow the Apache installation and configuration exercise",
+      "Start the service and check its local test page",
+      "Enable the relevant IIS features in Windows and inspect the management interface",
+      "Test the local IIS page, using separate ports or stopping the other service if necessary",
+      "Record service status."
+    ],
+    "output": "A working local Apache and IIS demonstration.",
+    "viva": "What is the role of a web server? It serves web content in response to client requests."
+  },
+  "97": {
+    "steps": [
+      "Review the domain-registration workflow using the provider illustrated in the book",
+      "Choose an example domain name and inspect its availability and registration requirements",
+      "Review the cPanel account process in the authorised demonstration environment",
+      "Record the selected name and intended hosting configuration without making a purchase unless approved."
+    ],
+    "output": "A documented domain registration and control panel exercise.",
+    "viva": "What is a domain name? A human-readable name used to locate an internet resource."
+  },
+  "98": {
+    "steps": [
+      "Open the instructor-provided cPanel demonstration account",
+      "Review the login and account-management functions described in the combined Exercise 97–98",
+      "Locate domain, file and hosting management controls",
+      "Verify the intended domain is associated with the correct account",
+      "Sign out when finished."
+    ],
+    "output": "A demonstrated cPanel account-management workflow.",
+    "viva": "What is cPanel? A web-based interface for managing hosting services."
+  },
+  "99": {
+    "steps": [
+      "Review the GoDaddy hosting/domain configuration workflow illustrated in the manual",
+      "Identify the intended domain and hosting account",
+      "Use only the authorised training configuration",
+      "Review relevant connection settings and verify the domain points to the intended site",
+      "Record the verification."
+    ],
+    "output": "A verified training-domain configuration or documented demonstration.",
+    "viva": "Why must domain configuration point to the correct hosting account? Requests must reach the intended website."
+  },
+  "100": {
+    "steps": [
+      "Review the Windows hosting account setup process",
+      "Connect through the approved file-transfer procedure using FileZilla where required, preferring secure transfer supported by the host",
+      "Upload the assigned web files to the correct location",
+      "Inspect available application installation options and practise website backup",
+      "Open the training site to verify it."
+    ],
+    "output": "A hosted sample webpage and backup demonstration.",
+    "viva": "Why keep a website backup? To support recovery if files are lost or changed."
+  },
+  "101": {
+    "steps": [
+      "Collect the electronic manuscript and divide content into agreed sections",
+      "Identify missing material, illustrations or unclear instructions",
+      "Prepare graphics and manuscript files according to the required format",
+      "Coordinate unresolved questions with editorial, preproduction or production personnel",
+      "Check the handoff package."
+    ],
+    "output": "An organised manuscript and illustration package with issue notes.",
+    "viva": "Why confirm requirements before production? Unresolved issues can cause incorrect output and rework."
+  },
+  "102": {
+    "steps": [
+      "Review the case examples and publishing risks discussed in the book",
+      "Identify inaccurate content, wrong versions or potentially defamatory statements",
+      "Explain the possible effect on readers, the publisher and affected people",
+      "Suggest a version check and editorial review before release."
+    ],
+    "output": "A written analysis of consequences and preventive checks.",
+    "viva": "Why is an incorrect publication version risky? It may distribute inaccurate information and cause legal or reputational harm."
+  },
+  "103": {
+    "steps": [
+      "Compare the provided publication versions and identify the intended final file",
+      "Review copyright ownership, licences and permissions for text and images",
+      "Refer uncertain rights or content issues to the appropriate person",
+      "Record the version and permissions checks before release."
+    ],
+    "output": "A content-version and permissions review record.",
+    "viva": "Why confirm copyright permissions? Content may require authorisation before it can be reproduced."
+  },
+  "104": {
+    "steps": [
+      "Identify the requester, publication type and intended output",
+      "Review submission instructions, manuscript information and author details",
+      "Collect required content and formatting specifications",
+      "Clarify incomplete requirements and record the agreed instructions",
+      "Compare the submission against that record."
+    ],
+    "output": "A documented set of publication requirements.",
+    "viva": "What is a publication requirement? A specification that the content or final output must satisfy."
+  },
+  "105": {
+    "steps": [
+      "Choose the standard manuscript or book template",
+      "Apply the prescribed font, margins, spacing and heading treatment",
+      "Arrange paragraphs and page layout according to the template",
+      "Review consistency throughout the file",
+      "Save the formatted manuscript for review."
+    ],
+    "output": "A manuscript formatted with a consistent standard template.",
+    "viva": "Why use a standard format? It reduces inconsistencies and simplifies editing and production."
+  },
+  "106": {
+    "steps": [
+      "Read the manuscript using a proofreading checklist",
+      "Mark spelling, grammar, punctuation and mechanical errors",
+      "Review the editing and designer issues separately",
+      "Record the page/location, issue and priority",
+      "Forward the issues to the appropriate responsible person."
+    ],
+    "output": "A prioritised proofreading and design-issue report.",
+    "viva": "How does proofreading differ from design review? Proofreading checks textual accuracy; design review checks visual and layout issues."
+  },
+  "107": {
+    "steps": [
+      "Use the material and cases from Exercises 102 and 103",
+      "Identify the approved and incorrect versions",
+      "Compare text, graphics and relevant publication information",
+      "Record the differences and their impact",
+      "Explain which version should proceed and why."
+    ],
+    "output": "A comparison of correct and incorrect content versions.",
+    "viva": "Why maintain version identifiers? They help distinguish drafts from approved content."
+  },
+  "108": {
+    "steps": [
+      "Study the legal-risk examples associated with publication requirements",
+      "Identify missing permissions, ambiguous instructions or unsuitable content",
+      "Explain potential legal and production consequences",
+      "Record the unclear requirements for escalation",
+      "Confirm resolved issues before proceeding."
+    ],
+    "output": "A short risk assessment with proposed checks.",
+    "viva": "What is a publishing risk assessment? Identifying potential problems and deciding how to reduce them."
+  },
+  "109": {
+    "steps": [
+      "Review an example of a published paper containing an error",
+      "Identify whether the issue is a minor correction or a more substantial publication problem",
+      "Refer the issue to the responsible editor or publisher",
+      "Record the required correction process and verify the corrected version."
+    ],
+    "output": "An error analysis and suggested correction workflow.",
+    "viva": "Why should published errors be handled transparently? Readers need reliable information and a clear correction record."
+  },
+  "110": {
+    "steps": [
+      "Open the prescribed title-page template and identify its required elements",
+      "Insert the supplied content into the appropriate locations",
+      "Apply consistent paragraph and character formatting",
+      "Arrange the draft according to the specified publication structure",
+      "Review the template requirements and save."
+    ],
+    "output": "A formatted draft publication based on a standard template.",
+    "viva": "What is the purpose of a title-page template? To standardise the presentation of key publication information."
+  },
+  "111": {
+    "steps": [
+      "Inspect the supplied design and identify the specific issue",
+      "Record the affected page or element and explain why it conflicts with the requirement",
+      "Present the issue to the supervisor with possible options",
+      "Follow the approved response",
+      "Check the revised design."
+    ],
+    "output": "A design-issue escalation record.",
+    "viva": "Why escalate a design issue? The supervisor can approve decisions outside the trainee's authority."
+  },
+  "112": {
+    "steps": [
+      "Read the user/requester feedback and identify the affected design elements",
+      "Separate required changes from unrelated suggestions",
+      "Modify the text, images or layout as directed",
+      "Compare with the original design",
+      "Verify that feedback has been addressed and retain the revised version."
+    ],
+    "output": "A revised design with resolved feedback items.",
+    "viva": "Why record feedback before editing? To avoid missing requested changes or introducing unnecessary ones."
+  },
+  "113": {
+    "steps": [
+      "Review the assigned content and established specifications",
+      "Create the document using the required page settings",
+      "Place text and graphics, apply the agreed style and organise the layout",
+      "Check alignment, spacing and missing content",
+      "Save the design for review."
+    ],
+    "output": "A publication layout matching the assigned requirements.",
+    "viva": "Why check design against the specification? Visual attractiveness alone does not prove compliance."
+  },
+  "114": {
+    "steps": [
+      "Compare the client-reviewed design and the supplied correction instructions",
+      "Identify each required formatting change",
+      "Modify the affected elements while retaining approved content",
+      "Compare the revision with the review comments",
+      "Present the updated draft for approval."
+    ],
+    "output": "A corrected publication draft addressing client feedback.",
+    "viva": "Why preserve the previous version? To compare changes and recover the earlier design if necessary."
+  },
+  "115": {
+    "steps": [
+      "Review the quality-assurance/pre-press checklist",
+      "Inspect fonts, colour/tone, file format, image resolution and missing graphics",
+      "Review spot/process colour separation, profiles, trapping and trim/fold lines where relevant",
+      "Apply approved corrections and check the proof or test print",
+      "Prepare the validated draft for handoff."
+    ],
+    "output": "A corrected draft and completed pre-press checklist.",
+    "viva": "What is pre-press? Preparation and validation of publication files before printing."
+  },
+  "116": {
+    "steps": [
+      "During an instructor-arranged visit or demonstration, observe the publishing and printing operations",
+      "Identify the stages from content preparation to production output",
+      "Note the methods and equipment demonstrated",
+      "Discuss the differences between the observed methods",
+      "Submit an observation report."
+    ],
+    "output": "An observation report based on the actual visit or demonstration.",
+    "viva": "Why observe publishing workflows? To understand how design files become finished publications."
+  },
+  "117": {
+    "steps": [
+      "Open the supplied A4 design and prepare separate A5 and A3 versions",
+      "Adjust text and graphics for the changed dimensions instead of relying only on scaling",
+      "Check overlap, proportion, contrast, fonts and missing content",
+      "Review output resolution, colour and trim/fold information as applicable",
+      "Save the required production formats."
+    ],
+    "output": "A5 and A3 outputs derived from the assigned A4 design.",
+    "viva": "Why check layout after resizing? Content may overlap, become unreadable or fail production specifications."
+  },
+  "118": {
+    "steps": [
+      "Identify the approved final publication and its associated source files",
+      "Organise artwork, templates, illustrations, author notes and proofs by filename, date and format",
+      "Store them in the authorised database or storage location",
+      "Apply access controls and scheduled separate backups",
+      "Test retrieval of the final file."
+    ],
+    "output": "An organised publication archive and verified backup/retrieval demonstration.",
+    "viva": "Why store backups separately? A failure affecting the primary storage should not destroy every copy."
+  },
+  "119": {
+    "steps": [
+      "Review standards observed during the instructor-arranged industrial visit or demonstration",
+      "Identify which standards or specifications apply to the assigned publication category, such as manuals, magazines or brochures",
+      "Compare the output with those identified requirements",
+      "Record deviations and refer them for correction before release."
+    ],
+    "output": "A standards-compliance observation or checklist based on the actual training.",
+    "viva": "Why do publication standards vary? Different types of publications have different production and quality requirements."
+  }
+});
 const DTPO_NOTES_WORKSPACE = 'bharat-ratna-dr.-babasaheb-ambedkar-government-iti-mumbai-01-desktop-publishing-operator-dtpo--10-08-2026-to-31-05-2027';
 
 const PlanViewer = {
@@ -2472,8 +3774,18 @@ const PlanViewer = {
       const shortNote=type==='practical'&&window.V15Sync?.workspaceId===DTPO_NOTES_WORKSPACE&&Object.prototype.hasOwnProperty.call(DTPO_NIMI_SHORT_NOTES_2022,String(item.no))?DTPO_NIMI_SHORT_NOTES_2022[String(item.no)]:null;
       if(shortNote){
         const section=this.node('div',undefined,'callout');
-        section.append(this.node('h4','Short practical notes'),this.node('p',shortNote.text),this.node('p','Reference: NIMI DTPO Trade Practical (NSQF Level 3, Revised 2022), Exercise '+shortNote.exercise+', printed page '+shortNote.pages+'.','muted'));
-        section.append(this.node('p','Revision aid; follow the instructor and the full practical exercise.','muted'));
+        const guide=DTPO_NIMI_EXPANDED_GUIDES_2022[String(item.no)];
+        section.append(this.node('h4','Practical study notes'),this.node('h5','Aim and key concepts'),this.node('p',shortNote.text));
+        if(guide){
+          const toolGroups=[[5,'Windows PC and instructor-approved installation media or peripherals as applicable'],[8,'Windows PC and the applicable Windows accessory'],[9,'Windows PC and instructor-approved typing tutor'],[25,'Microsoft Word and Windows PC'],[30,'Microsoft Excel and a sample workbook'],[36,'Microsoft PowerPoint and sample presentation'],[48,'Windows PC, approved network or internet services and required peripherals'],[54,'Windows PC, printer/scanner and suitable sample media'],[62,'Adobe InDesign and sample document'],[69,'Adobe Illustrator and sample artwork'],[83,'Adobe Photoshop and sample images'],[93,'CorelDRAW and sample drawing'],[100,'Authorised training cloud/hosting environment or instructor-supervised local server'],[119,'PC, appropriate DTP software, sample publication and instructor-supplied requirements']];
+          section.append(this.node('h5','Requirements'),this.node('p',toolGroups.find(([max])=>Number(item.no)<=max)?.[1]||'Instructor-specified training resources'));
+          section.append(this.node('h5','Practice procedure'));
+          const steps=this.node('ol');for(const step of guide.steps)steps.append(this.node('li',step));section.append(steps);
+          section.append(this.node('h5','Expected practical output'),this.node('p',guide.output));
+          section.append(this.node('h5','Viva / self-check'),this.node('p',guide.viva));
+        }
+        section.append(this.node('p','Reference: NIMI DTPO Trade Practical (NSQF Level 3, Revised 2022), Exercise '+shortNote.exercise+', printed page '+shortNote.pages+'.','muted'));
+        section.append(this.node('p','Supplementary study guide and revision question. Follow the full exercise and instructor guidance; software versions and menu locations may differ.','muted'));
         materials.append(section);
       }
       if(isStudent){
